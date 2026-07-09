@@ -112,6 +112,21 @@ def _parse_birth_data(path: Path) -> dict:
     if lat_dir == "S":
         lat = -lat
     date = datetime.strptime(date_text, "%B %d, %Y")
+    # Parse timezone line, e.g., "Time Zone: 8:00:00 (East of GMT)"
+    tz_match = re.search(
+        r"^Time Zone:\s+(\d+):(\d+):(\d+)\s+\((East|West)",
+        text,
+        re.MULTILINE,
+    )
+    if not tz_match:
+        raise ValueError(f"无法解析时区: {path}")
+    tz_hour = int(tz_match.group(1))
+    tz_min = int(tz_match.group(2))
+    tz_sec = int(tz_match.group(3))
+    tz_offset = tz_hour + tz_min / 60 + tz_sec / 3600
+    if tz_match.group(4) == "West":
+        tz_offset = -tz_offset
+    tz_value: int | float = int(tz_offset) if isinstance(tz_offset, float) and tz_offset.is_integer() else tz_offset
     ayanamsa_match = re.search(
         r"^Ayanamsa:\s+(\d+)-(\d+)-([\d.]+)",
         text,
@@ -128,7 +143,7 @@ def _parse_birth_data(path: Path) -> dict:
     return {
         "date": date.strftime("%Y-%m-%d"),
         "time": f"{hour:02d}:{minute:02d}:{second:02d}",
-        "timezone": 8,
+        "timezone": tz_value,
         "lat": lat,
         "lon": lon,
         "altitude": 0,

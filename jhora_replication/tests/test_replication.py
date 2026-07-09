@@ -161,3 +161,23 @@ def test_planet_longitude_accuracy(body: str, birth_data):
     diff = abs(generated - reference) % 360
     diff = min(diff, 360 - diff)
     assert diff <= 5, f"{body} longitude diff {diff:.4f} exceeds 5° tolerance"
+
+
+@pytest.mark.parametrize("timezone_value", [8, 8.0, 5.5, -5.0])
+def test_generate_chart_accepts_numeric_timezone_offsets(timezone_value):
+    """数字时区偏移（含浮点）都应通过校验。
+
+    历史缺陷：`_validate_birth_data` 仅对 `int` 走偏移分支，浮点时区（如从
+    JHora 文本解析出的 `8.0`、印度的 `5.5`）会误入 `ZoneInfo` 分支并报
+    "Invalid timezone value"。此测试锁定放宽后的行为，避免回归。
+    """
+    data = {
+        "date": "1987-02-16",
+        "time": "02:10:00",
+        "timezone": timezone_value,
+        "lat": 35.7,
+        "lon": 117.91666666666667,
+        "altitude": 0,
+    }
+    chart = generate_chart(data, config_path=str(CONFIG_PATH))
+    assert chart["vedic"]["planet_longitudes"], "浮点时区下应正常生成星位"

@@ -790,6 +790,18 @@ def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = 
         merged["lagna_sign"] = pj_result.get("lagna_sign")
         merged["cusps"] = [None] * 12
     logger.debug("Merged engine results: %s", merged)
+    # Compute derived Sphuta values and add to vedic section.
+    pl = merged["vedic"]["planet_longitudes"]
+    if "Gulika" in pl and "Sun" in pl and "Prana Sphuta" in pl and "Deha Sphuta" in pl:
+        mrityu = (pl["Gulika"] * 7 + pl["Sun"]) % 360
+        merged["vedic"]["mrityu_sphuta"] = mrityu
+        sookshma = (pl["Prana Sphuta"] + pl["Deha Sphuta"] + mrityu) % 360
+        merged["vedic"]["sookshma_trisphuta"] = sookshma
+        logger.debug(
+            "Mrityu Sphuta: %.3f, Sookshma TriSphuta: %.3f",
+            mrityu,
+            sookshma,
+        )
     pp_result = _apply_postprocess(merged, cfg)
     # Combine engine results with post‑process data, giving precedence to post‑process keys if overlapping.
     # Use deep copy to avoid mutating the original merged dict.
