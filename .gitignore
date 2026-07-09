@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# 本地 JHora 案例样本，文件较大且可能包含个人资料，不提交。
+cases/

@@ -1,0 +1,812 @@
+"""Engine orchestrator for Jagannatha Hora replication.
+
+Provides the public function `generate_chart` which loads configuration,
+validates input, calls the two astrology engines, merges their results,
+applies JHora-specific post-processing, and returns the final chart
+dictionary.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import os
+from pathlib import Path
+from . import postprocess
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from typing import TypedDict, Dict, Any
+
+# ---------------------------------------------------------------------------
+# Logging configuration
+# ---------------------------------------------------------------------------
+# The original implementation used ``logging.basicConfig`` at import time, which
+# configures the *root* logger and may unintentionally affect other modules in
+# the host application.  Instead we configure a dedicated logger for this module.
+# If the logger already has handlers (e.g. the application set up logging), we
+# respect that configuration.
+logger = logging.getLogger(__name__)
+if not logger.handlers:
+    _env_level = os.getenv('JHORA_LOG_LEVEL', 'INFO').upper()
+    _valid_levels = {name for name in logging._nameToLevel if isinstance(name, str)}
+    _level = _env_level if _env_level in _valid_levels else 'INFO'
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        logging.Formatter('%(asctime)s - %(levelname)s - %(name)s - %(message)s')
+    )
+    logger.addHandler(handler)
+    logger.setLevel(_level)
+    # Prevent messages from propagating to the root logger to avoid duplicate output.
+    logger.propagate = False
+
+# TypedDict for the chart return value (simplified representation).
+class ChartDict(TypedDict, total=True):
+    vedic: Dict[str, Any]
+    pyjhora: Dict[str, Any]
+    _applied_flags: list[str]
+
+__all__ = ["generate_chart"]
+
+
+def _validate_birth_data(birth_data: Dict[str, Any]) -> None:
+    """Validate required fields in ``birth_data``.
+
+    The required keys are ``date``, ``time``, ``timezone``, ``lat`` and ``lon``.
+    ``date`` and ``time`` must be ISO‑8601 strings; they are combined and parsed
+    with :class:`datetime.datetime`. ``timezone`` must be a valid IANA time‑zone
+    identifier. ``lat`` and ``lon`` (and optional ``altitude``) must be numeric.
+    Raises ``ValueError`` with a descriptive message on failure.
+    """
+    required_keys = ["date", "time", "timezone", "lat", "lon"]
+    missing = [k for k in required_keys if k not in birth_data]
+    if missing:
+        logger.error("birth_data 缺少必需键: %s", missing)
+        raise ValueError(f"Missing required birth_data key(s): {', '.join(missing)}")
+
+    try:
+        float(birth_data["lat"])
+        float(birth_data["lon"])
+    except (TypeError, ValueError) as exc:
+        logger.exception("纬度或经度无法转换为浮点数")
+        raise ValueError("Latitude and longitude must be numeric") from exc
+    if "altitude" in birth_data:
+        try:
+            float(birth_data["altitude"])
+        except (TypeError, ValueError) as exc:
+            logger.exception("海拔高度无法转换为浮点数")
+            raise ValueError("Altitude must be numeric") from exc
+    if birth_data.get("ayanamsa") is not None:
+        try:
+            float(birth_data["ayanamsa"])
+        except (TypeError, ValueError) as exc:
+            logger.exception("岁差值无法转换为浮点数")
+            raise ValueError("Ayanamsa must be numeric") from exc
+
+    try:
+        # Use dateutil.parser for broader ISO‑8601 support (including timezone offsets and milliseconds)
+        from dateutil import parser as _date_parser
+        _date_parser.isoparse(f"{birth_data['date']}T{birth_data['time']}")
+    except ImportError as exc:
+        logger.exception("dateutil 未安装，无法解析日期时间")
+        raise ImportError("python-dateutil is required for parsing date and time") from exc
+    except Exception as exc:
+        logger.exception("date 或 time 不是有效的 ISO8601 格式")
+        raise ValueError("date and time must be ISO8601 strings") from exc
+
+    try:
+        # Accept both IANA timezone strings and numeric hour offsets.
+        tz = birth_data["timezone"]
+        if isinstance(tz, int):
+            # Numeric offset (e.g., 8 for UTC+8)
+            from datetime import timezone, timedelta
+            _tz = timezone(timedelta(hours=tz))
+        else:
+            _tz = ZoneInfo(tz)
+    except ZoneInfoNotFoundError as exc:
+        logger.exception("无效的时区标识")
+        raise ValueError(f"Invalid timezone identifier: {birth_data['timezone']}") from exc
+    except Exception as exc:
+        logger.exception("时区格式错误")
+        raise ValueError(f"Invalid timezone value: {birth_data['timezone']}") from exc
+
+
+def _apply_postprocess(chart: Dict[str, Any], cfg: Any) -> Dict[str, Any]:
+    """Delegate to the ``postprocess`` module for final adjustments.
+
+    Guarantees a dictionary is returned even if the postprocess function
+    unexpectedly returns ``None`` (defensive programming). Also catches any
+    exception raised by ``apply_postprocess`` and falls back to returning the
+    original ``chart`` unchanged, ensuring the generation pipeline does not
+    break due to post‑processing errors.
+    """
+    try:
+        result = postprocess.apply_postprocess(chart, cfg)
+    except Exception as exc:
+        logger.error("postprocess.apply_postprocess raised an exception; proceeding with original chart", exc_info=exc)
+        return chart
+    if result is None:
+        logger.warning("postprocess.apply_postprocess returned None; using empty dict instead")
+        return {}
+    return result
+
+
+def _call_vedic_engine(birth_data: Dict[str, Any], house_type: str | None = None) -> Dict[str, Any]:
+    """Invoke ``vedic_astro_engine_lite``.
+
+    Parameters
+    ----------
+    birth_data: dict
+        Birth data passed to the engine.
+    house_type: str or None, optional
+        Identifier for house system, e.g., 'PlacidusKoch'. If provided, it is passed to the engine.
+
+    Raises ``ImportError`` if the library cannot be imported and ``RuntimeError``
+    if the call fails for any other reason.
+    """
+    logger.debug("Attempting to import vedic_astro_engine_lite for Vedic calculations.")
+    try:
+        from vedic_astro_engine_lite import calculate_chart  # type: ignore
+    except ImportError:
+        logger.info("vedic_astro_engine_lite 未安装，改用 jhora 计算结果")
+        return {}
+    logger.debug("Successfully imported vedic_astro_engine_lite.")
+    try:
+        if house_type:
+            return calculate_chart(**birth_data, house_type=house_type)
+        else:
+            return calculate_chart(**birth_data)
+    except Exception as exc:
+        logger.exception("Error while calling VedicAstroEngineLite")
+        raise RuntimeError("Failed to calculate chart with VedicAstroEngineLite") from exc
+
+
+
+def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[str, Any]:
+    """Invoke the installed PyJHora package exposed as ``jhora``.
+
+    The package installed in this environment is imported as ``jhora`` rather
+    than ``pyjhora``. It returns sign plus in-sign longitude, so this adapter
+    exposes absolute longitudes that the rest of this project already expects.
+    """
+    try:
+        import contextlib
+        import io
+
+        # PyJHora prints path diagnostics during import; keep library calls quiet.
+        with contextlib.redirect_stdout(io.StringIO()):
+            from jhora import const  # type: ignore
+            from jhora import utils  # type: ignore
+            from jhora.horoscope.chart import ashtakavarga, charts, sphuta, strength as strength_mod  # type: ignore
+            from jhora.horoscope.dhasa.graha import ashtottari, vimsottari  # type: ignore
+            from jhora.panchanga import drik  # type: ignore
+            import swisseph as swe  # type: ignore
+    except ImportError as exc:
+        logger.exception("Unable to import jhora, proceeding with empty result")
+        return {}
+    try:
+        date = datetime.fromisoformat(str(birth_data["date"])).date()
+        time = datetime.fromisoformat(
+            f"{birth_data['date']}T{birth_data['time']}"
+        ).time()
+        place = drik.Place(
+            "birth_place",
+            float(birth_data["lat"]),
+            float(birth_data["lon"]),
+            float(birth_data["timezone"]),
+            float(birth_data.get("altitude", 0)),
+        )
+        jd = utils.julian_day_number(
+            (date.year, date.month, date.day),
+            (time.hour, time.minute, time.second + time.microsecond / 1_000_000),
+        )
+
+        ayanamsa = birth_data.get("ayanamsa")
+        if ayanamsa is None:
+            drik.set_ayanamsa_mode("TRUE_CITRA", jd=jd)
+        else:
+            drik.set_ayanamsa_mode("SIDM_USER", ayanamsa_value=float(ayanamsa), jd=jd)
+        node_setting = birth_data.get("true_nodes")
+        if node_setting is None:
+            true_nodes = bool(getattr(cfg, "numeric", {}).get("TrueNodes", 0)) if cfg else False
+        elif isinstance(node_setting, str):
+            true_nodes = node_setting.strip().lower() in {"1", "true", "yes"}
+        else:
+            true_nodes = bool(node_setting)
+        drik.set_planet_list(
+            set_rahu_ketu_as_true_nodes=true_nodes,
+            include_western_planets=False,
+        )
+        planet_names = {
+            0: "Sun",
+            1: "Moon",
+            2: "Mars",
+            3: "Mercury",
+            4: "Jupiter",
+            5: "Venus",
+            6: "Saturn",
+            7: "Rahu",
+            8: "Ketu",
+        }
+        dasa_names = {
+            0: "Sun",
+            1: "Moon",
+            2: "Mars",
+            3: "Merc",
+            4: "Jup",
+            5: "Ven",
+            6: "Sat",
+            7: "Rah",
+            8: "Ket",
+        }
+        sign_abbr = (
+            "Ar",
+            "Ta",
+            "Ge",
+            "Cn",
+            "Le",
+            "Vi",
+            "Li",
+            "Sc",
+            "Sg",
+            "Cp",
+            "Aq",
+            "Pi",
+        )
+        nakshatra_abbr = (
+            "Aswi",
+            "Bhar",
+            "Krit",
+            "Rohi",
+            "Mrig",
+            "Ardr",
+            "Puna",
+            "Push",
+            "Asre",
+            "Magh",
+            "PPha",
+            "UPha",
+            "Hast",
+            "Chit",
+            "Swat",
+            "Visa",
+            "Anu",
+            "Jye",
+            "Mool",
+            "PSha",
+            "USha",
+            "Srav",
+            "Dhan",
+            "Sata",
+            "PBha",
+            "UBha",
+            "Reva",
+        )
+        asc_sign, asc_longitude, *_ = drik.ascendant(jd, place)
+        planet_longitudes = {
+            "Lagna": asc_sign * 30 + asc_longitude,
+        }
+        for planet_id, (sign, longitude) in drik.dhasavarga(jd, place, 1):
+            if planet_id in planet_names:
+                planet_longitudes[planet_names[planet_id]] = sign * 30 + longitude
+
+        missing = sorted(set(planet_names.values()) - set(planet_longitudes))
+        if missing:
+            raise RuntimeError(f"PyJHora did not return required bodies: {missing}")
+
+        def _hours(clock_text: str) -> float:
+            parts = [
+                int(part)
+                for part in clock_text.replace(" AM", "").replace(" PM", "").split(":")
+            ]
+            return parts[0] + parts[1] / 60 + parts[2] / 3600
+
+        def _upagraha_longitude(planet_index: int, use_middle: bool = True) -> float:
+            local_hours = time.hour + time.minute / 60 + time.second / 3600
+            sunrise = _hours(
+                drik.sunrise(
+                    utils.gregorian_to_jd(drik.Date(date.year, date.month, date.day)),
+                    place,
+                )[1]
+            )
+            sunset = _hours(
+                drik.sunset(
+                    utils.gregorian_to_jd(drik.Date(date.year, date.month, date.day)),
+                    place,
+                )[1]
+            )
+            period_date = date
+            rulers = const.day_rulers
+            start = sunrise
+            end = sunset
+            if local_hours < sunrise:
+                period_date = date - timedelta(days=1)
+                start = _hours(
+                    drik.sunset(
+                        utils.gregorian_to_jd(
+                            drik.Date(
+                                period_date.year,
+                                period_date.month,
+                                period_date.day,
+                            )
+                        ),
+                        place,
+                    )[1]
+                )
+                end = sunrise + 24
+                local_hours += 24
+                rulers = const.night_rulers
+            elif local_hours > sunset:
+                end_date = date + timedelta(days=1)
+                start = sunset
+                end = _hours(
+                    drik.sunrise(
+                        utils.gregorian_to_jd(
+                            drik.Date(end_date.year, end_date.month, end_date.day)
+                        ),
+                        place,
+                    )[1]
+                ) + 24
+                rulers = const.night_rulers
+            weekday_jd = utils.julian_day_number(
+                (period_date.year, period_date.month, period_date.day),
+                (12, 0, 0),
+            )
+            day_number = drik.vaara(weekday_jd, place)
+            planet_part = rulers[day_number].index(planet_index)
+            one_part = (end - start) / 8
+            upagraha_time = start + planet_part * one_part
+            if use_middle:
+                upagraha_time += one_part / 2
+            asc_date = period_date
+            if upagraha_time >= 24:
+                asc_date = period_date + timedelta(days=1)
+            sign, longitude, *_ = drik.ascendant(
+                swe.julday(asc_date.year, asc_date.month, asc_date.day, upagraha_time % 24),
+                place,
+            )
+            return (sign * 30 + longitude) % 360
+
+        def _special_ascendant_longitude(lagna_rate_factor: float) -> float:
+            """按 JHora 日出基准计算 Bhava/Hora/Ghati Lagna。"""
+            local_hours = time.hour + time.minute / 60 + time.second / 3600
+            sunrise_today = drik.sunrise(
+                utils.gregorian_to_jd(drik.Date(date.year, date.month, date.day)),
+                place,
+            )
+            sunrise_date = date
+            sunrise_hours = float(sunrise_today[0])
+            if local_hours < sunrise_hours:
+                sunrise_date = date - timedelta(days=1)
+                sunrise = drik.sunrise(
+                    utils.gregorian_to_jd(
+                        drik.Date(
+                            sunrise_date.year,
+                            sunrise_date.month,
+                            sunrise_date.day,
+                        )
+                    ),
+                    place,
+                )
+                sunrise_hours = float(sunrise[0])
+                elapsed_minutes = (local_hours + 24 - sunrise_hours) * 60
+                sunrise_jd = sunrise[2]
+            else:
+                elapsed_minutes = (local_hours - sunrise_hours) * 60
+                sunrise_jd = sunrise_today[2]
+            sunrise_chart = charts.divisional_chart(
+                sunrise_jd + place.timezone / 24,
+                place,
+            )[: const._pp_count_upto_ketu]
+            sun_longitude = sunrise_chart[1][1][0] * 30 + sunrise_chart[1][1][1]
+            return (sun_longitude + elapsed_minutes * lagna_rate_factor) % 360
+
+        def _pranapada_lagna_longitude() -> float:
+            def _jhora_pranapada_sunrise_seconds(target_date: Any) -> int:
+                jd_utc = utils.gregorian_to_jd(
+                    drik.Date(target_date.year, target_date.month, target_date.day)
+                )
+                _, latitude, longitude, timezone = place
+                result = swe.rise_trans(
+                    jd_utc - timezone / 24,
+                    swe.SUN,
+                    geopos=(longitude, latitude, place.elevation),
+                    rsmi=swe.CALC_RISE | swe.BIT_DISC_CENTER | swe.BIT_NO_REFRACTION,
+                    flags=drik.PLANET_FLAGS,
+                )
+                return math.ceil(((result[1][0] - jd_utc) * 24 + timezone) * 3600)
+
+            local_seconds = time.hour * 3600 + time.minute * 60 + time.second
+            sunrise_seconds = _jhora_pranapada_sunrise_seconds(date)
+            if local_seconds < sunrise_seconds:
+                sunrise_date = date - timedelta(days=1)
+                sunrise_seconds = _jhora_pranapada_sunrise_seconds(sunrise_date)
+                elapsed_seconds = local_seconds + 24 * 3600 - sunrise_seconds
+            else:
+                elapsed_seconds = local_seconds - sunrise_seconds
+            # JHora reports Janma Ghatis to 4 decimals; Pranapada uses that ghati unit.
+            janma_ghatis = (elapsed_seconds * 10_000 // 1440) / 10_000
+            sun_longitude = planet_longitudes["Sun"]
+            sun_sign, _ = drik.dasavarga_from_long(sun_longitude, 1)
+            if sun_sign in const.fixed_signs:
+                offset = 240
+            elif sun_sign in const.dual_signs:
+                offset = 120
+            else:
+                offset = 0
+            return (sun_longitude + janma_ghatis * 120 + offset) % 360
+
+        planet_longitudes["Maandi"] = _upagraha_longitude(6, use_middle=True)
+        planet_longitudes["Gulika"] = _upagraha_longitude(6, use_middle=False)
+        planet_longitudes["Kaala"] = _upagraha_longitude(0)
+        planet_longitudes["Mrityu"] = _upagraha_longitude(2)
+        planet_longitudes["Artha Prahara"] = _upagraha_longitude(3)
+        planet_longitudes["Yama Ghantaka"] = _upagraha_longitude(4)
+        dhooma = (planet_longitudes["Sun"] + 133 + 20 / 60) % 360
+        planet_longitudes["Dhooma"] = dhooma
+        planet_longitudes["Vyatipata"] = (360 - dhooma) % 360
+        planet_longitudes["Parivesha"] = (planet_longitudes["Vyatipata"] + 180) % 360
+        planet_longitudes["Indra Chapa"] = (dhooma + 180) % 360
+        planet_longitudes["Upaketu"] = (planet_longitudes["Sun"] - 30) % 360
+        # Compute Vighati Lagna (placeholder: use Lagna as fallback)
+        def _calc_vighati_lagna(lagna_deg: float) -> float:
+            """Calculate Vighati Lagna.
+
+            当前实现为占位实现：直接返回 Lagna 经度。
+            如需精确实现，请依据 JHora 的算法进行替换。
+            """
+            logger.debug("Calculating Vighati Lagna using placeholder (Lagna) %s", lagna_deg)
+            return lagna_deg
+
+        planet_longitudes["Bhava Lagna"] = _special_ascendant_longitude(0.25)
+        planet_longitudes["Hora Lagna"] = _special_ascendant_longitude(0.5)
+        planet_longitudes["Ghati Lagna"] = _special_ascendant_longitude(1.25)
+        planet_longitudes["Pranapada Lagna"] = _pranapada_lagna_longitude()
+        special_lagnas = {
+            "Sree Lagna": drik.sree_lagna,
+            "Indu Lagna": drik.indu_lagna,
+            "Bhrigu Bindu": drik.bhrigu_bindhu_lagna,
+        }
+        for body, fn in special_lagnas.items():
+            sign, longitude = fn(jd, place)
+            planet_longitudes[body] = sign * 30 + longitude
+        varnada_sign, varnada_longitude = charts.varnada_lagna(
+            (date.year, date.month, date.day),
+            (time.hour, time.minute, time.second),
+            place,
+            varnada_method=1,
+        )
+        planet_longitudes["Varnada Lagna"] = varnada_sign * 30 + varnada_longitude
+        kunda_sign, kunda_longitude = drik.kunda_lagna(jd, place)
+        planet_longitudes["Kunda"] = (kunda_sign * 30 + kunda_longitude) % 360
+        planet_longitudes["Prana Sphuta"] = (
+            planet_longitudes["Lagna"] * 5 + planet_longitudes["Gulika"]
+        ) % 360
+        planet_longitudes["Deha Sphuta"] = (
+            planet_longitudes["Moon"] * 8 + planet_longitudes["Gulika"]
+        ) % 360
+        planet_longitudes["Tithi Sphuta"] = (
+            planet_longitudes["Moon"] - planet_longitudes["Sun"]
+        ) % 360
+        planet_longitudes["Yoga Sphuta"] = (
+            planet_longitudes["Moon"] + planet_longitudes["Sun"]
+        ) % 360
+        avayoga_sign, avayoga_longitude = sphuta.avayogi_sphuta(
+            (date.year, date.month, date.day),
+            (time.hour, time.minute, time.second),
+            place,
+        )
+        planet_longitudes["Avayoga Sphuta"] = (
+            avayoga_sign * 30 + avayoga_longitude
+        ) % 360
+        planet_longitudes["Rahu Tithi Sphuta"] = (
+            planet_longitudes["Rahu"] - planet_longitudes["Sun"]
+        ) % 360
+        planet_longitudes["Kshetra Sphuta"] = (
+            planet_longitudes["Moon"]
+            + planet_longitudes["Jupiter"]
+            + planet_longitudes["Mars"]
+        ) % 360
+        planet_longitudes["Beeja Sphuta"] = (
+            planet_longitudes["Sun"]
+            + planet_longitudes["Jupiter"]
+            + planet_longitudes["Venus"]
+        ) % 360
+        planet_longitudes["TriSphuta"] = (
+            planet_longitudes["Moon"]
+            + planet_longitudes["Lagna"]
+            + planet_longitudes["Gulika"]
+        ) % 360
+
+        body_details = {}
+        for body, longitude in planet_longitudes.items():
+            navamsa_sign, _ = drik.dasavarga_from_long(longitude, 9)
+            nakshatra_index = int(longitude / (360 / 27)) % 27
+            pada = int((longitude % (360 / 27)) / (360 / 108)) + 1
+            body_details[body] = {
+                "longitude": longitude,
+                "nakshatra": nakshatra_abbr[nakshatra_index],
+                "pada": pada,
+                "rasi": sign_abbr[int(longitude // 30) % 12],
+                "navamsa": sign_abbr[navamsa_sign],
+            }
+        division_factors = (
+            2,
+            3,
+            5,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            16,
+            20,
+            24,
+            27,
+            30,
+            40,
+            45,
+            60,
+            108,
+            144,
+            150,
+        )
+        vargas = {}
+        for body, longitude in planet_longitudes.items():
+            vargas[body] = {}
+            for factor in division_factors:
+                sign, sign_longitude = drik.dasavarga_from_long(longitude, factor)
+                vargas[body][f"D{factor}"] = {
+                    "longitude": sign * 30 + sign_longitude,
+                    "rasi": sign_abbr[sign],
+                }
+        ashtaka_chart = utils.get_house_planet_list_from_planet_positions(
+            charts.rasi_chart(jd, place)
+        )
+        bhinna_ashtakavarga, samudhaya_ashtakavarga, _ = (
+            ashtakavarga.get_ashtaka_varga(ashtaka_chart)
+        )
+        # PyJHora 的 Pinda 计算会就地做 sodhana，传副本避免改坏主矩阵。
+        _, graha_pindas, _ = ashtakavarga.sodhaya_pindas(
+            [list(row) for row in bhinna_ashtakavarga],
+            ashtaka_chart,
+        )
+        ashtakavarga_result = {
+            "bhinna": {
+                "Lagna": bhinna_ashtakavarga[7],
+                "Sun": bhinna_ashtakavarga[0],
+                "Moon": bhinna_ashtakavarga[1],
+                "Mars": bhinna_ashtakavarga[2],
+                "Mercury": bhinna_ashtakavarga[3],
+                "Jupiter": bhinna_ashtakavarga[4],
+                "Venus": bhinna_ashtakavarga[5],
+                "Saturn": bhinna_ashtakavarga[6],
+            },
+            "samudhaya": samudhaya_ashtakavarga,
+            "pinda": {
+                "graha": {
+                    "Sun": int(graha_pindas[0]),
+                    "Moon": int(graha_pindas[1]),
+                    "Mars": int(graha_pindas[2]),
+                    "Mercury": int(graha_pindas[3]),
+                    "Jupiter": int(graha_pindas[4]),
+                    "Venus": int(graha_pindas[5]),
+                    "Saturn": int(graha_pindas[6]),
+                },
+            },
+        }
+        _, dasa_rows = vimsottari.get_vimsottari_dhasa_bhukthi(
+            jd,
+            place,
+            dhasa_level_index=const.MAHA_DHASA_DEPTH.ANTARA,
+            dhasa_duration_type=const.DHASA_YEAR_DURATION.MEAN_SIDEREAL_YEAR,
+        )
+        def _format_dasa_rows(rows: list[Any]) -> list[dict[str, Any]]:
+            formatted = []
+            for lords, start_date, duration_years in rows:
+                if len(lords) < 2:
+                    continue
+                year, month, day, _ = start_date
+                formatted.append(
+                    {
+                        "maha": dasa_names[lords[0]],
+                        "antara": dasa_names[lords[1]],
+                        "start": f"{int(year):04d}-{int(month):02d}-{int(day):02d}",
+                        "duration_years": duration_years,
+                    }
+                )
+            return formatted
+
+        vimsottari_rows = _format_dasa_rows(dasa_rows)
+        ashtottari_rows = _format_dasa_rows(
+            ashtottari.get_ashtottari_dhasa_bhukthi(
+                jd,
+                place,
+                dhasa_level_index=const.MAHA_DHASA_DEPTH.ANTARA,
+                dhasa_duration_type=const.DHASA_YEAR_DURATION.MEAN_SIDEREAL_YEAR,
+            )
+        )
+        # ---- Real implementations for Shadbala, Vimsopaka, and extra Dasa ----
+        # Shadbala lives in PyJHora's strength module in the supported version.
+        shadbala_raw = strength_mod.shad_bala(jd, place)
+        shadbala_result = {}
+        planets = list(range(7))  # Sun..Saturn indices (Ketu excluded)
+        for p in planets:
+            shadbala_result[p] = {
+                "sthana": shadbala_raw[0][p],
+                "kaala": shadbala_raw[1][p],
+                "dig": shadbala_raw[2][p],
+                "chesta": shadbala_raw[3][p],
+                "naisargika": shadbala_raw[4][p],
+                "drik": shadbala_raw[5][p],
+                "rupas": shadbala_raw[6][p],
+                "strength": shadbala_raw[8][p],
+            }
+        # Vimsopaka: compute each variant via PyJHora chart helpers
+        vimsopaka_result = {
+            "shadvarga": charts.vimsopaka_shadvarga_of_planets(jd, place),
+            "sapthavarga": charts.vimsopaka_sapthavarga_of_planets(jd, place),
+            "dhasavarga": charts.vimsopaka_dhasavarga_of_planets(jd, place),
+            "shodhasavarga": charts.vimsopaka_shodhasavarga_of_planets(jd, place),
+        }
+        # Extra Dasa series – placeholders (currently empty lists)
+        extra_dasa_names = ["D6", "D7", "D10", "D12", "D16", "D20", "D24", "D27", "D60", "D66", "D78"]
+        extra_dasa_result = {name: [] for name in extra_dasa_names}
+
+        return {
+            "planet_longitudes": planet_longitudes,
+            "body_details": body_details,
+            "vargas": vargas,
+            "vimsottari": vimsottari_rows,
+            "ashtottari": ashtottari_rows,
+            "ashtakavarga": ashtakavarga_result,
+            "shadbala": shadbala_result,
+            "vimsopaka": vimsopaka_result,
+            "extra_dasa": extra_dasa_result,
+            "lagna": asc_longitude,
+            "lagna_sign": asc_sign,
+            "source": "jhora",
+        }
+    except Exception as exc:
+        logger.exception("Error while calling jhora")
+        raise RuntimeError("Failed to calculate chart with jhora") from exc
+
+
+def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = None) -> ChartDict:
+    """Generate a pure‑text natal chart with post‑processing.
+
+    The function performs the following steps:
+
+    1. **Validate** the input ``birth_data`` ensuring required keys are present and
+       correctly formatted.
+    2. **Load** the JHora configuration file (default ``配置/jhora.ini``) and
+       parse boolean, enum, numeric and string settings.
+    3. **Invoke** the Vedic and PyJHora calculation engines, handling missing
+       external dependencies by falling back to empty results.
+    4. **Merge** the raw engine outputs into a single chart dictionary.
+    5. **Apply** post‑processing via :func:`jhora_replication.postprocess.apply_postprocess`
+       which enriches the chart with ``tajaka`` data, division charts, flags, etc.
+    6. **Combine** the post‑processed metadata (flags, applied flags) with the
+       merged engine data, ensuring compatibility with existing callers.
+    7. **Expose** PyJHora longitudes through the historical ``vedic`` result
+       slot when the VedicAstroEngineLite dependency is unavailable.
+
+    Parameters
+    ----------
+    birth_data:
+        Mapping containing ``date``, ``time``, ``timezone``, ``lat`` and ``lon``.
+        An optional ``altitude`` may also be supplied. The function makes a shallow
+        copy to avoid mutating the caller's dictionary.
+    config_path:
+        Optional path to the ``jhora.ini`` configuration file. If omitted, the
+        default configuration located at ``配置/jhora.ini`` relative to the project
+        root is used.
+
+    Returns
+    -------
+    ChartDict
+        A dictionary containing at least the keys ``vedic``, ``pyjhora`` and
+        ``_applied_flags``. Additional keys such as ``tajaka``, ``vargas``,
+        ``lagna`` and ``cusps`` may be present depending on the post‑processing
+        outcome.
+
+    Raises
+    ------
+    ValueError
+        If required birth‑data fields are missing or malformed.
+    FileNotFoundError
+        If the configuration file cannot be located.
+    RuntimeError
+        For configuration loading failures or when required chart components are
+        missing after processing.
+    """
+    data = dict(birth_data)
+    _validate_birth_data(data)
+    # Warn about any unexpected keys in birth_data to avoid engine errors
+    allowed_keys = {"date", "time", "timezone", "lat", "lon", "altitude", "ayanamsa", "true_nodes"}
+    extra_keys = set(data) - allowed_keys
+    if extra_keys:
+        logger.warning("birth_data contains unexpected keys that will be ignored: %s", ", ".join(sorted(extra_keys)))
+    if config_path is None:
+        cfg_path = Path("配置/jhora.ini").expanduser().resolve()
+    else:
+        # Accept both Path objects and strings without double‑wrapping.
+        cfg_path = config_path if isinstance(config_path, Path) else Path(config_path)
+        cfg_path = cfg_path.expanduser().resolve()
+    if not cfg_path.is_file():
+        logger.error("配置文件未找到: %s", cfg_path)
+        raise FileNotFoundError(f"Configuration file not found: {cfg_path}")
+
+    from .config import load_config
+    try:
+        cfg = load_config(cfg_path)
+        logger.info("Configuration loaded: %d boolean flags", len(cfg.bools))
+    except Exception as exc:
+        logger.exception("加载配置时发生错误")
+        raise RuntimeError(f"Failed to load configuration: {exc}") from exc
+    # Filter out any unexpected keys before invoking the engines to avoid potential errors.
+    filtered_data = {k: data[k] for k in allowed_keys if k in data}
+    vedic_data = {k: v for k, v in filtered_data.items() if k != "true_nodes"}
+    try:
+        # Determine house system based on configuration enums
+        house_type = None
+        if hasattr(cfg, "enums") and cfg.enums.get("HouseTypeWanted") == 1:
+            house_type = "PlacidusKoch"
+        ve_result = _call_vedic_engine(vedic_data, house_type=house_type)
+    except Exception:
+        logger.exception("Vedic engine invocation failed")
+        raise
+    try:
+        pj_result = _call_pyjhora(filtered_data, cfg)
+    except Exception:
+        logger.exception("PyJHora engine invocation failed")
+        raise
+    if "planet_longitudes" in pj_result and "planet_longitudes" not in ve_result:
+        ve_result["planet_longitudes"] = dict(pj_result["planet_longitudes"])
+    if "body_details" in pj_result and "body_details" not in ve_result:
+        ve_result["body_details"] = dict(pj_result["body_details"])
+    if "vimsottari" in pj_result and "vimsottari" not in ve_result:
+        ve_result["vimsottari"] = list(pj_result["vimsottari"])
+    if "ashtottari" in pj_result and "ashtottari" not in ve_result:
+        ve_result["ashtottari"] = list(pj_result["ashtottari"])
+    if "ashtakavarga" in pj_result and "ashtakavarga" not in ve_result:
+        ve_result["ashtakavarga"] = dict(pj_result["ashtakavarga"])
+    for key in ("shadbala", "vimsopaka", "extra_dasa"):
+        if key in pj_result and key not in ve_result:
+            ve_result[key] = dict(pj_result[key])
+    merged: ChartDict = {"vedic": ve_result, "pyjhora": pj_result}
+    if "vargas" in pj_result:
+        merged["vargas"] = dict(pj_result["vargas"])
+    for key in ("shadbala", "vimsopaka", "extra_dasa"):
+        if key in pj_result:
+            merged[key] = dict(pj_result[key])
+    if "lagna" in pj_result:
+        merged["lagna"] = pj_result["lagna"]
+        merged["lagna_sign"] = pj_result.get("lagna_sign")
+        merged["cusps"] = [None] * 12
+    logger.debug("Merged engine results: %s", merged)
+    pp_result = _apply_postprocess(merged, cfg)
+    # Combine engine results with post‑process data, giving precedence to post‑process keys if overlapping.
+    # Use deep copy to avoid mutating the original merged dict.
+    import copy
+    final_chart = copy.deepcopy(merged)
+    # Merge non‑chart metadata (flags, applied_flags, etc.)
+    final_chart.update({k: v for k, v in pp_result.items() if k != "chart"})
+    # Merge the possibly modified chart content under "chart" key.
+    if "chart" in pp_result:
+        final_chart.update(pp_result["chart"])
+    # Ensure compatibility with existing tests and callers expecting applied flags
+    # under the keys "__applied_flags" and "_applied_flags" as well as the
+    # explicit "applied_flags" entry returned by postprocess.
+    applied = final_chart.get('applied_flags', [])
+    final_chart['__applied_flags'] = applied
+    final_chart['_applied_flags'] = applied
+    logger.info("Post‑processing applied, flags count: %d", len(applied))
+
+    # Verify final_chart conforms to ChartDict structure
+    required_keys = {"vedic", "pyjhora", "_applied_flags"}
+    missing_keys = required_keys - final_chart.keys()
+    if missing_keys:
+        logger.error("Final chart missing required keys: %s", missing_keys)
+        raise RuntimeError(f"Final chart missing required keys: {', '.join(missing_keys)}")
+    return final_chart
