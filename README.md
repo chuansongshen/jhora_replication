@@ -1,167 +1,80 @@
-# jhora_replication 项目介绍
+# jhora_replication
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](#)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#)
 
-## 版本信息
+English | [简体中文](README.zh-CN.md)
 
-- 当前版本: 1.0.0
-- 更新日志请参见 [CHANGELOG.md](CHANGELOG.md)
+`jhora_replication` is a Python project that aims to replicate the core chart calculation behavior of Jagannatha Hora, also known as JHora. It provides a programmatic `generate_chart` entry point for producing structured Vedic astrology chart data from birth details and a JHora-style configuration file.
 
-简短概述：一个用于生成占星图表的 Python 包，复现 JHora 软件的核心计算逻辑。
+This project is an independent open-source implementation. It is not affiliated with, endorsed by, or distributed by the Jagannatha Hora project.
 
-## 目录结构
+## Current Accuracy Against Jagannatha Hora
 
-- [Installation](#installation)
-- [Usage Example](#usage-example)
-- [Configuration](#configuration)
-- [Further Reading](#further-reading)
-- [FAQ](#faq)
-- [Acknowledgements](#acknowledgements)
-- [Contribution Guide](#contribution-guide)
-- [Maintainers](#maintainers)
+The figures below were measured against 14 local Jagannatha Hora text exports in `cases/` on 2026-07-09. Angular values are in degrees. Dasha values are start-date differences in calendar days.
 
-`jhora_replication` 是一个用于生成占星图表的 Python 包，提供统一的入口函数 `generate_chart`，可以根据出生信息和可选的配置文件生成完整的占星图表字典（包括星位、宫位、塔迦等信息）。该库旨在复现 JHora 软件的核心计算逻辑，供科研、教学或个人占星使用。
-
-## 项目结构
-
-- `jhora_replication/`：源码和测试。
-- `配置/`：默认配置、配置截图和配置说明。
-- `docs/`：设计文档和实现计划。
-- `cases/`：本地 JHora 案例样本，已加入 `.gitignore`，不随代码提交。
-
-**功能描述**
-
-- 读取并解析 `INI` 配置文件，支持自定义经纬度、时区、Ayanamsa 等参数。
-- 根据出生信息计算星体位置、宫位、达萨等占星要素。
-- 返回结构化的 Python 字典，便于后续分析或可视化。
+| Area | Compared items | Difference from Jagannatha Hora |
+| --- | --- | --- |
+| Core longitudes | Lagna, Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu | Max `0.006946°`, mean `0.000605°` |
+| Rahu / Ketu | Node longitudes | Max `0.006946°`, mean `0.001869°` |
+| Upagrahas | Maandi, Gulika, Kaala, Mrityu, Artha Prahara, Yama Ghantaka | Max `0.016405°`, mean `0.005475°` |
+| Solar Upagrahas | Dhooma, Vyatipata, Parivesha, Indra Chapa, Upaketu | Max `0.000125°`, mean `0.000022°` |
+| Special Lagnas | Bhava, Hora, Ghati, Sree, Pranapada, Indu, Bhrigu Bindu, Varnada, Kunda | Max `0.616307°`, mean `0.135944°` |
+| Sunrise-based Lagnas | Bhava Lagna, Hora Lagna, Ghati Lagna | Max `0.616307°`, mean `0.336935°` |
+| Pranapada Lagna | Pranapada Lagna | Max `0.105367°`, mean `0.056318°` |
+| Sphutas | Prana, Deha, Tithi, Yoga, Avayoga, Rahu Tithi, Kshetra, Beeja, TriSphuta | Max `0.036545°`, mean `0.003323°` |
+| Rasi / Nakshatra / Pada / Navamsa labels | Main bodies | `0` mismatches |
+| Vimsottari Dasha | First 18 rows per sample | Max `4` days, mean `1.762` days, `0` sequence mismatches, `0` rows over 4 days |
+| Ashtottari Dasha | First 18 rows per sample | Max `4` days, mean `1.560` days, `0` sequence mismatches, `0` rows over 4 days |
+| Ashtakavarga | Bhinna rows, Bhinna cells, Graha Pinda | `0` differences |
 
 ## Installation
 
 ```bash
-pip install jhora_replication
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[test,dev]"
 ```
 
-> **Python 版本要求**: Python >=3.8, <3.13
+Requires Python 3.10 or newer.
 
-## Usage Example
-
-下面的示例展示了完整的运行流程，包括创建并激活虚拟环境、可选的可编辑方式安装以及调用 `generate_chart`。
-
-```bash
-# 创建虚拟环境并激活（Unix/macOS）
-python -m venv .venv && source .venv/bin/activate
-
-# 可选：以可编辑方式安装本项目（便于开发）
-pip install -e .
-```
+## Usage
 
 ```python
 from jhora_replication import generate_chart
 
-# 输入的出生信息，键名可参考文档或测试用例中的结构
 birth = {
-    "name": "张三",
     "date": "1990-01-01",
-    "time": "12:00",
-    "place": "北京",
-    # 其他必要字段请参考 test_* 中的 birth_data 示例
+    "time": "12:00:00",
+    "timezone": 8,
+    "lat": 39.9042,
+    "lon": 116.4074,
+    "altitude": 0,
 }
 
-# 调用 generate_chart，显式指定相对路径的配置文件（相对于项目根目录）
 chart = generate_chart(birth, config_path="配置/jhora.ini")
-
-# 以可读的 JSON 格式输出完整结果
-import json
-print(json.dumps(chart, indent=2, ensure_ascii=False))
+print(chart["vedic"]["planet_longitudes"])
 ```
 
-**示例输出（关键字段）**
+## Validation
 
-```json
-{
-    "planet_positions": {...},
-    "houses": {...},
-    "dasas": {...},
-    "chart_date": "1990-01-01",
-    "chart_time": "12:00",
-    "location": "北京"
-}
+```bash
+python -m pytest jhora_replication/tests
 ```
 
-返回的字典结构包含以下主要键值：
-- `planet_positions`: 各星体在黄道上的位置（度数、星座等）。
-- `houses`: 十二宫位的起止度数。
-- `dasas`: 当前与未来的达萨周期信息。
-- `chart_date`, `chart_time`, `location`: 原始输入的出生信息。
+The JHora comparison tests use local exported samples under `cases/`.
 
-## Configuration
+## Project Layout
 
-`jhora.ini` 位于项目根目录下的 `配置` 文件夹中，采用 Windows INI 格式。主要分为以下几块：
-
-> **相对路径说明**：`config_path` 参数相对于项目根目录。示例目录结构：
->
-> ```
-> 项目根目录/
-> ├─ README.md
-> ├─ jhora_replication/
-> ├─ cases/          # 本地案例样本，不提交
-> ├─ 配置/
-> │   └─ jhora.ini
-> └─ ...
-> ```
-
-### 常用自定义
-
-1. **修改默认经纬度**：
-   ```ini
-   DefaultLongitude=121.4737   ; 上海经度
-   DefaultLatitude=31.2304    ; 上海纬度
-   ```
-2. **更换 Ayanamsa**（如使用 Raman Ayanamsa）:
-   ```ini
-   UserSelectedAyanamsa=5
-   ```
-3. **开启/关闭特定分部**：
-   ```ini
-   D3Preference=1   ; 开启 D3（天顶）
-   D5Preference=0   ; 关闭 D5（特定分部）
-   ```
-
-修改完 `jhora.ini` 后，重新运行 `generate_chart` 即可生效。
-
-## Contribution Guide
-
-请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 获取如何提交 Pull Request、运行测试和代码风格检查的指南。贡献流程包括：
-- Fork 本仓库并创建 feature 分支。
-- 编写或修改代码后运行 `pytest` 确保所有测试通过。
-- 使用 `flake8` 或项目配置的代码风格检查工具确保代码符合规范。
-- 在 Pull Request 中描述所做更改，并确保关联相应的 Issue（如有）。
-
-## FAQ
-
-- **Q:** 配置文件找不到或路径错误怎么办？
-  - **A:** 请确保 `config_path` 参数使用相对路径，例如 `配置/jhora.ini`，并且该文件位于项目根目录的 `配置` 目录下。避免使用全角字符或中文标点。
-- **Q:** 运行 `generate_chart` 报错 `ImportError`？
-  - **A:** 检查是否已在虚拟环境中安装 `jhora_replication`，并确认 Python 版本满足要求。
-- **Q:** 如何查看返回字典的完整结构？
-  - **A:** 在示例代码中使用 `import json; print(json.dumps(chart, indent=2, ensure_ascii=False))` 来以可读的 JSON 格式输出。
-- **Q:** 想自定义更多星体或达萨计算参数，在哪里修改？
-  - **A:** 参考 `jhora.ini` 中的其他章节，例如 `[D*Preference]`、`[UpagrahaRiseMethod]` 等。
-
----
-
-## Acknowledgements
-
-感谢所有贡献者和使用者的支持。
-
-## Maintainers
-
-项目维护者：赵文涛 (<mailto:zhaowentao@example.com>)
+| Path | Purpose |
+| --- | --- |
+| `jhora_replication/engine.py` | Main chart generation entry point |
+| `jhora_replication/config.py` | Runtime configuration loading |
+| `jhora_replication/jhora_config.py` | JHora INI parsing |
+| `jhora_replication/postprocess.py` | Result normalization after calculation |
+| `jhora_replication/tests/` | Pytest regression tests |
+| `配置/jhora.ini` | Default JHora-style configuration |
+| `cases/` | Local Jagannatha Hora comparison exports |
 
 ## License
 
-本项目采用 MIT 许可证，详情请参阅 `LICENSE` 文件。
-
-**SPDX-许可证标识:** `MIT`
+This project is released under the [MIT License](LICENSE), a permissive open-source license.
