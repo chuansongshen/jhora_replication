@@ -95,9 +95,14 @@ def _validate_birth_data(birth_data: Dict[str, Any]) -> None:
 
     try:
         # Accept both IANA timezone strings and numeric hour offsets.
+        # 数字偏移既可能是整数（8），也可能是从 JHora 文本解析出的浮点（8.0、
+        # 5.5 等半小时时区），两者都应走偏移分支；只有字符串才交给 ZoneInfo。
         tz = birth_data["timezone"]
-        if isinstance(tz, int):
-            # Numeric offset (e.g., 8 for UTC+8)
+        if isinstance(tz, bool):
+            # bool 是 int 的子类，但不是合法时区，需显式拒绝。
+            raise ValueError(f"Invalid timezone value: {tz}")
+        if isinstance(tz, (int, float)):
+            # Numeric offset (e.g., 8 for UTC+8, 5.5 for UTC+5:30)
             from datetime import timezone, timedelta
             _tz = timezone(timedelta(hours=tz))
         else:
