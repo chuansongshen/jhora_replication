@@ -206,3 +206,198 @@
 | What's the goal? | 让当前代码生成的排盘数据与四份 JHora 参考样本对齐，当前经度阈值为 5 度。 |
 | What have I learned? | 见 `findings.md`。 |
 | What have I done? | 已建立计划文件并确认核心输入文件存在。 |
+
+## Session: 2026-07-10
+
+### Phase 21: 按新标准核验 README 指标
+- **Status:** complete
+- **Started:** 2026-07-10
+- Actions taken:
+  - 已确认核验范围为 README 中所有实测指标，而非沿用旧测试是否通过。
+  - 已恢复并扩展现有文件计划，准备按新标准逐项重算。
+  - 已检查样例测试口径，确认当前主样例已扩展为 7 份，旧测试仍包含多处宽松开发阈值。
+  - 已确认不能直接用现有测试通过数判断 README 状态，需单独生成严格审计数据。
+  - 已确认主 Dasha 现有证据范围为每样本前 18 条，Ashtakavarga 主矩阵与 Graha Pinda 可逐项精确核验。
+  - 已确认 Bhava PDF 抽取包含全部五列，可重新计算 README 中未量化的残差。
+  - 已核实辅助点缩写定义和 Bhava Bala 单位，为后续严格统计消除歧义。
+  - 已完成 7 份样本的基础星位、分类、辅助点、主 Dasha 和 Ashtakavarga 严格统计。
+  - 已确认 MC、有效宫头和 Panchanga 指标尚未实现，全部 Varga 也缺少严格参考验收。
+  - 已逐行读取中英文 README，确认两种语言相互一致，但共同存在旧统计和状态错误。
+  - 已完成 Bhava 五列、宫位排序及六类扩展 Dasha 全阶段严格统计，确认 README 的多项“首段”数据不足以支撑全阶段状态。
+  - 最终逐行结果：README 24 项中 5 项一致、13 项部分一致、6 项不一致。
+  - 全量测试结果：182 passed、6 skipped；跳过项均为 `zhao` PDF 与完整导出地点不一致。
+  - 严格审计脚本断言全部通过；这与旧回归测试通过是两套不同结论。
+
+### Phase 22: 新标准优化第一阶段——严格基线与根因诊断
+- **Status:** in_progress
+- **Started:** 2026-07-10
+- Actions taken:
+  - 将项目目标从历史 5° 开发阈值切换为 `docs/JHora复刻验收标准.md` 的正式标准。
+  - 确定按“基础星位 → Bhava Bala → Dasha → 缺失输出”的依赖顺序推进。
+  - 准备并行诊断三条独立失败链路，诊断完成前不修改生产实现。
+  - 已确认旧阈值分散在多个测试文件；严格验收需要独立、分阶段引入。
+  - 已追踪基础星位数据流到 PyJHora 的 ayanamsa、节点模式与 `dhasavarga` 调用。
+  - 已核对关键 JHora 配置，并记录 Dasha 年长、Shoola 与 Drigdasa 开关作为根因候选。
+  - 已逐样本量化月亮和节点带符号误差，确认True Node与Moon是星历路径诊断重点。
+  - 三个并行诊断子任务均因会话用量限制中止；未产生文件改动，后续由主任务顺序完成诊断。
+  - 已确认 PyJHora 随包星历目录缺少行星/月球 `.se1` 数据文件，开始核实实际计算是否回退到 Moshier。
+  - 已确认调用标志明确请求 Swiss Ephemeris；现有自动测试仍保留历史宽松阈值，需新增独立严格测试。
+  - 已核对样本输入路径：Ayanamsa 与真/平均交点模式均来自 JHora 导出，排除固定偏移补偿作为合理修复方案。
+  - 已通过 Swiss Ephemeris 返回标志确认 Moon 与 True Node 实际回退到 Moshier；基础星位偏差根因已定位为缺失高精度星历数据。
+  - 已排查本机依赖目录，未找到覆盖项目样本的 Swiss 行星/月球星历文件；开始设计可复现的数据依赖与降级检测。
+  - 已核对 Swiss Ephemeris 官方资料，确定当前样本覆盖只需 1800–2399 年行星/月球文件，并记录 DE431/DE441 版本差异与授权约束。
+  - 已确认官方所需数据总量约 1.75 MB，准备在临时目录实测 DE441 文件能否进入验收误差。
+  - 已将官方 DE441 文件下载到临时目录并核对大小，未写入仓库；已确认七份样本的实际文件位置。
+  - 首次临时诊断读取了错误的返回层级，已确认公共星位路径并准备立即重跑。
+  - DE441 临时实测已让节点全部进入标准、六份 Moon 进入 0.054″；仅 2022 年样本 Moon 仍差 2.548″，转入 Delta-T/版本差异诊断。
+  - 已确认 2022 年是样本集中唯一晚于 2007 年的案例，且 ini 无 Delta-T 配置，继续验证 Swiss 版本差异假设。
+  - 已用 Delta-T 扫描证实 2022 Moon 残差由旧/新 Swiss 时间模型造成；加约 5 秒可把误差压至 0.002″，下一步提取旧版算法而非硬编码样本修正。
+  - 已取得 Swiss 官方 v2.02 源码并定位旧 Delta-T 实现：支持 `sedeltat.txt` 外部扩展，下一步核对该历史数据文件。
+  - 两个常见历史 `sedeltat.txt` 路径均不存在，已记录失败并改查官方标签文件树。
+  - 官方 v2.02 标签文件树已核对，未发现 Delta-T/ephe 数据文件；继续从发行包和旧版计算结果反向验证。
+  - 已确认 `sedeltat.txt` 是官方支持的应用侧扩展机制；开始比较 2.03–2.05 官方版本表值以还原 JHora 的旧版兼容曲线。
+  - 已完成 v2.03/v2.04/v2.05.01 源码对比，确认 2.03/2.04 仍依赖外部表；继续定位旧发行包中的实际数据文件。
+  - 已扫描所有可读本机路径，未发现可复用的旧星历/Delta-T 文件；确认需要由项目显式管理数据与兼容版本。
+  - 已核对当前官方历史 Delta-T 表，确认可构造有版本声明的 JHora 8 兼容模型；暂不做样本硬编码，先完成其他失败链根因诊断。
+  - 已核对 Bhava Bala 公式与 JHora 表：Lord's bala 的取值/单位方向正确但上游 Shadbala 数值错误，DigBala 已正确，DrigBala 需要重做吉凶与方面规则。
+  - 已启用 PDF 视觉检查流程并加载文档运行环境，准备核对原始 JHora 报告中是否存在文本抽取遗漏的强度细分表。
+  - 已确认 `2.pdf` 共 11 页、完整未加密，并验证可用的 PDF 渲染工具。
+  - 已将 11 页报告全部渲染为临时 JPG，并确认可生成联系表进行视觉定位；未改动交付文件。
+  - 已视觉核验联系表和第 2 页原图：不存在被抽取遗漏的 Shadbala/DrigBala 细分数据，汇总公式与单位已确认无误。
+  - 已量化三份样本 Shadbala 各行星误差并排除单一偏移；发现本机已有 Vedic 引擎及相邻项目的完整候选扫描工具，转为复用现有诊断资产。
+  - 已确认 Vedic 引擎真实导入名与当前适配器不一致，并阅读相邻项目的 Shadbala/Bhava/Dasha 候选扫描实现；下一步读取其黄金数据与实测最优候选。
+  - 已核对相邻项目规则并定位两份黄金样本 JSON；将只读运行诊断，输出限制在临时目录。
+  - 已抽查相邻黄金数据，确认与当前 dai 严格基线存在小幅口径差；后续仅借用候选结论，不直接复制黄金值。
+  - 已实际运行 1,152 组 Shadbala 口径扫描；最优结果仍远超验收线，确认需实现/接入另一套 JHora 8 Shadbala 算法，不能只调 PyJHora 开关。
+  - 已运行 96 组 Bhava DrigBala 扫描，最优仍差 14.75 virupa；开始实测已安装 Vedic 引擎的独立 Shadbala 实现。
+  - 已核对 Vedic 引擎调用签名与星历加载逻辑；确认现适配器参数也不兼容，且需先排除隐式下载风险。
+  - 已审查 Vedic 引擎 Shadbala 源码并判定为简化算法，无法满足新标准；停止该路线，避免额外下载 16 MB DE421。
+  - 已完成扩展 Dasha 实现审查：确认固定错误年长、启发式重标和样本化 seed 是主要设计缺陷；相邻项目的局部日期补丁也不足以满足全阶段标准。
+  - 尝试取得官方历史 DE431 小型星历时受到 API 限流和审批额度限制；已停止该网络路径，先实现可复现星历配置/降级检测并用 DE441 严格验证。
+  - 已保存完整正式验收实施计划，并新增基础星位、离散分类、后端元数据、节点对冲四组严格测试；下一步先观察预期失败，再做最小实现。
+  - 严格基线已按预期出现 5 个失败：Moon/True Node 超线及缺少后端元数据；随后新增星历配置层的四个单元测试，准备先确认模块缺失失败。
+  - 星历单元测试已从“模块不存在”变为 4/4 通过；严格星位从 5 个失败降到仅元数据同步 1 项失败，已补上该同步键。
+  - 正式基础验收现为 22/22 通过；无星历目录的全量回归仅剩 4 个正式环境失败（204 passed、6 skipped），并已记录两份官方文件的长度和 SHA-256。
+  - 已先新增星历安装器的离线原子安装与损坏拒绝测试；下一步确认缺少脚本的失败，再实现下载/校验逻辑。
+  - 星历安装器测试已从导入失败变为 2/2 通过；已用临时官方文件离线安装到被忽略的 `配置/ephe`，并将正式测试改为接受显式、环境或项目本地三种受控来源。
+  - 安装数据后的基础/安装专项为 28 passed，全量回归为 210 passed、6 skipped；开始为 Bhava Bala 与全部扩展 Dasha 建立严格失败基线。
+  - 已新增 Bhava 五列/排序和六类扩展 Dasha 全行名称/顺序/日期的严格断言，准备观察当前失败分布。
+  - 新严格基线得到 21 failed、22 deselected；已区分真实顺序/日期错误与行星缩写格式差异，并确认 Kendradi/Drig 多输出第二循环。
+  - 已确认 ini 的 75 组 Dasha 年长均为平均回归年 365.242190 天，并发现配置解析器目前丢失重复键结构；先修正明确的年长映射，再重测日期残差。
+  - 已接入 YearDefinition=3 并限制 Kendradi/Drig 首循环；18 类 Dasha 内容测试仍失败。已核实 PyJHora 官方承认 Shadbala 不匹配 JHora，转向逐个 Dasha API/输出形状诊断。
+  - 已定位 Yogini 日期漂移为“平均分子期”错误；JHora 使用 1–8 权重比例，准备核对 PyJHora antardasha 选项并修复。
+  - 已从 PyJHora 源码确认 Yogini 等分是库缺陷，且库内已有正确 1–8 年权重表；准备最小重建子期时间轴。
+  - 已按 1–8 权重重建 Yogini 子期；三份样例的名称、顺序和总行数已全部一致，原先巨幅日期漂移收敛为少数天的边界差异。
+  - 一次临时诊断误用了不存在的 `_load_case` 测试辅助函数；已改为复用现有 `_parse_birth_data`，未修改实现或样例。
+  - 已找到成熟开源 Maitreya8 的 Dasa 与 Shadbala 实现作为候选，并确认其源码仓库和许可证；尝试仅下载到临时目录做对照时，沙箱网络解析失败，审批又因环境额度不足被拒绝。
+  - 已按审批要求停止下载路线，不通过其他方式绕过；继续利用本地实现、已取得的公开源码信息和黄金样例推进。
+  - 已在三份当前黄金样例上重算 DrigBala 常见公式：单纯切换 Bhava Madhya、方面方向和吉凶分类仍无法达标。
+  - 已把七颗行星的方面贡献对 36 个宫位做联合拟合；结果显示木星、水星、金星及日火土的符号大体符合传统规则，但残差仍大，下一步重点核查 JHora 的实际宫中点/宫制，而不是用拟合系数覆盖公式。
+  - 已确认 JHora Dasha 的小数年按恒星太阳经度推进，而不是固定天数；不改文件的原型让三份 Yogini 共 576 行日期全部精确。
+  - 已实现统一恒星太阳年换算，Yogini 三份正式全表通过。
+  - 已发现并修复 Tribhagi 第 2/3 循环重复起点问题；三份 Tribhagi 共 729 行正式全表通过。
+  - 已按 Shoola 的本宫/对宫强弱及天蝎/水瓶节点共主规则修正子期起点；三份共 432 行中 431 行精确，仅剩旧 Swiss 版本零点附近的一行日期边界。
+  - 已完成 Drigdasa 与 Niryana Shoola 的正式全阶段对齐：Drigdasa 432/432 行通过；Niryana Shoola 431/432 行精确，仅剩一个午夜换日边界。
+  - 已否决统一减去 2 分钟的日期补偿：它会修复一个边界、破坏另一个边界，且仍不能解决 2073 年边界；实现已恢复为无经验偏移的恒星太阳根。
+  - 用户更新验收标准后，重新统计并同步中英文 README：基础星位、辅助点及六类扩展 Dasha 均使用当前实现的实测值。
+  - 正式验收最新结果为 37 passed、6 failed；失败项恰为三份 Bhava Bala 和三个相差一天的 Dasha 午夜边界。
+  - 排除正式验收文件后的其余回归结果为 188 passed、6 skipped；Markdown 差异检查通过。
+  - 已将主 Vimsottari/Ashtottari 从每样本前 18 行扩展到全部可见阶段，并按标准明确排除配置不完整的参考。
+  - 当前配置可比的 580 行中阶段标签全部一致，568 个日期一致，12 个日期相差一天；README 已从“失败”更新为“需调查”。
+  - 最新正式验收为 52 passed、13 failed、6 skipped；其余回归为 192 passed、6 skipped，中英文 README 已同步。
+  - 已确认主 Dasha 的正确年长是回归太阳年，并修复自定义 Ayanamsa 错用本地 JD 的上游时间基准问题。
+  - 主 Vimsottari/Ashtottari 当前配置四样本共 580 行阶段名称、顺序和日期现已全部一致。
+  - 已按特殊 Lagna 的太阳基准配置分流：当前四样本 Bhava/Hora/Ghati 共 12 项最大误差 0.787′，全部合格；另三样本明确按无效参考排除。
+  - 最新正式验收为 63 passed、6 failed、6 skipped；其余回归为 189 passed、9 skipped，README 已同步。
+
+## Session: 2026-07-11
+
+### Phase 27: DE431、特殊 Lagna 精化与最终复核
+- **Status:** complete_with_known_gaps
+- Actions taken:
+  - 从官方历史仓库恢复 DE431 星历文件，将安装地址锁定到不可变提交，并增加长度与 SHA-256 验证。
+  - 在星历元数据中增加 DE431/DE441/混合数据识别，正式测试明确要求 DE431。
+  - 改用回归上升点与 JHora 显示岁差重建 Lagna，使 Lagna 和 Kunda 误差降至秒角/千分角级。
+  - 以真太阳中心通过真实地平线的时刻重建日出，Pranapada 最大误差从 `6.321′` 降到 `0.347′`。
+  - 补齐 Vighati Lagna，当前配置 4 样本最大误差 `0.030′`。
+  - 完成 Bhava DrigBala 宫中点、吉凶、方向、缩放和行星系数扫描；因无法跨样本达标，未写入经验拟合。
+  - 重新运行正式验收：`77 passed, 6 failed, 6 skipped`。其余回归：`190 passed, 9 skipped`。
+  - 同步更新中英文 README 的阈值、实测数据、DE431 说明与剩余缺口。
+
+### Phase 28: Shadbala 圆周跨界修正与再验收
+- **Status:** complete_with_known_gaps
+- Actions taken:
+  - 通过 JHora Ishta/Kashta 值反解 Cheshta Bala，确认日月及五星在 360°/0° 附近必须使用最短角距。
+  - 先加入两个跨界测试，再修正 Paksha、Moon Cheshta 和五星 Cheshta，并同步重算 Shadbala 汇总。
+  - Lord's Bala 最大误差由 `2.3825` 降到 `1.6780 Rupa`；Bhava Bala 总值由 `2.4530` 降到 `2.0893 Rupa`。
+  - 穷举扩展 Dasha 的多类天文计算候选，确认三个相差一天的午夜边界不能通过统一、可解释的规则消除，未加入日期补丁。
+  - 正式验收保持 `77 passed, 6 failed, 6 skipped`；其余回归为 `192 passed, 9 skipped`；编译和 Markdown 差异检查通过。
+
+### Phase 29: Parasara 行星/Bhava 特殊相位配置
+- **Status:** complete_with_known_gaps
+- Actions taken:
+  - 核对 JHora 官方版本说明和 `jhora.ini`，确认当前目标配置要求 Parasara 特殊相位。
+  - 用三份样本比较旧增量式与 Parasara 覆盖式计算，确认 DrigBala MAE、RMSE 和最大误差均下降。
+  - 两次先运行新增测试得到缺少配置路径的预期失败，再分别接通 Bhava 与行星 Shadbala 的 Parasara 路径。
+  - DrigBala 最大误差由 `0.5882` 降到 `0.4357 Rupa`；正式失败数不变，未加入样本偏移。
+  - 正式验收为 `77 passed, 6 failed, 6 skipped`；其余回归为 `194 passed, 9 skipped`；编译和差异检查通过。
+
+### Phase 30: JHora 宫制编号与特殊相位侧翼
+- **Status:** complete_with_known_gaps
+- Actions taken:
+  - 静态提取官方 JHora 8.0 安装包、帮助和菜单资源，确认 `HouseTypeWanted=1` 是 30° 等宫制。
+  - 修正宫制枚举与旧 Placidus/Koch 误映射，输出当前配置的 MC 和 12 个宫位参考经度。
+  - 从 JHora 内部分段函数还原 Mars/Jupiter/Saturn 特殊相位侧翼，DrigBala MAE 降至 `7.84 virupa`。
+  - 修正 JHora INI 专用解析器对重复键和键名大小写的处理。
+  - 正式验收为 `77 passed, 6 failed, 6 skipped`；其余回归为 `199 passed, 9 skipped`；中英文 README 已同步。
+
+### Phase 31: Bhava Bala 参考配置有效性
+- **Status:** complete_with_known_gaps
+- Actions taken:
+  - 追踪 Shadbala/Saptavargaja 依赖，确认 Bhava Lord's Bala 使用 D3/D7 等分盘。
+  - 复核现有正式分盘证据，确认三份 Bhava PDF 的 D3/D7 均与当前 INI 不同。
+  - 按标准将三份完整 Bhava 对比由“失败”改为“参考无效”，同时保留观测差异作诊断。
+  - 正式验收更新为 `77 passed, 3 failed, 9 skipped`；其余回归为 `199 passed, 9 skipped`。
+  - 中英文 README 已同步参考有效性、诊断数据与剩余缺口。
+
+### Phase 32: 正式验收三态结果表达
+- **Status:** complete
+- Actions taken:
+  - 将标准中的“需调查”映射为 pytest `xfail`，与真实算法失败分开。
+  - 判定条件限定为 Dasha 名称顺序正确且日期恰差一天；其他差异继续严格失败。
+  - 正式验收为 `77 passed, 9 skipped, 3 xfailed`；三个诊断项不计入通过。
+  - 中英文 README 已同步三态结果及其含义。
+
+### Phase 33: 正式验收阈值集中管理
+- **Status:** complete
+- Actions taken:
+  - 按验收标准第 9.4 节盘点正式测试的全部数值阈值。
+  - 集中定义普通行星、Moon、节点、Lagna、特殊 Lagna、Bhava Rupa、Dasha 诊断天数和显示精度。
+  - 判定逻辑和错误信息统一引用集中常量，未改动实际验收线。
+  - 全量验证保持 `276 passed, 18 skipped, 3 xfailed`。
+
+### Phase 34: JHora Natonnata Bala 黄经夹角修正
+- **Status:** complete
+- Actions taken:
+  - 通过 JHora 8.0 内部计算函数还原 Lagna–太阳黄经夹角公式。
+  - 先新增午夜、正午和跨 0° 边界测试，确认旧实现缺少该行为后再编写实现。
+  - 以 Natonnata 差量同步更新 Kala Bala 和 Shadbala 总值，不加样本偏移。
+  - 诊断文件上 Lord's/Bhava 最大差分别降至 `1.6982/2.1338 Rupa`，仍明确标为参考无效。
+  - 全量结果为 `279 passed, 18 skipped, 3 xfailed`，中英文 README 已同步。
+
+### Phase 35: JHora 行星 DigBala 圆周角距修正
+- **Status:** complete
+- Actions taken:
+  - 从 JHora 内部函数还原七曜无力方向及 `0°–180°` 最短角距公式。
+  - 先新增跨 `0°/360°` 失败测试，再实现圆周折叠和输入长度校验。
+  - 将 DigBala 差量同步更新 Shadbala 总值及比值，不改动其他分项。
+  - 诊断文件的 Lord's/Bhava MAE 降至 `33.60/38.42 virupa`，仍不宣称正式合格。
+  - 全量结果为 `280 passed, 18 skipped, 3 xfailed`，中英文 README 已同步。
+
+### Phase 36: 实际生效计算配置元数据
+- **Status:** complete
+- Actions taken:
+  - 按验收标准第 2.2 节定义岁差、节点、宫制、宫位参考点、相位和年长源配置的输出契约。
+  - 先新增缺少 `calculation_config` 的失败测试，再在实际计算路径填充元数据。
+  - 将元数据从 PyJHora 结果同步到权威 `vedic` 槽，便于后续参考有效性自动审计。
+  - 全量结果为 `281 passed, 18 skipped, 3 xfailed`，中英文 README 已同步。

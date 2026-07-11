@@ -10,6 +10,9 @@ from jhora_replication.engine import generate_chart
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "配置" / "jhora.ini"
 CASE_DIR = PROJECT_ROOT / "cases"
+# PDF 对应的完整/抽取 txt 放在 cases/pdf_metrics_txt/，其余样本仍在 cases/
+PDF_METRICS_DIR = CASE_DIR / "pdf_metrics_txt"
+CASE_SEARCH_DIRS = (PDF_METRICS_DIR, CASE_DIR)
 SAMPLES = ["zhao.txt", "2.txt", "3.txt", "dai1.txt", "4.txt", "5.txt", "6.txt"]
 SAMPLE_TRUE_NODES = {
     "zhao.txt": True,
@@ -20,7 +23,19 @@ SAMPLE_TRUE_NODES = {
     "5.txt": True,
     "6.txt": True,
 }
-MISSING_SAMPLES = [sample for sample in SAMPLES if not (CASE_DIR / sample).is_file()]
+SUN_BASED_SPECIAL_LAGNA_CONFIG_INVALID = {"2.txt", "3.txt", "dai1.txt"}
+
+
+def _sample_path(sample: str) -> Path:
+    """在 cases/ 及其 pdf_metrics_txt 子目录中解析样本路径。"""
+    for directory in CASE_SEARCH_DIRS:
+        candidate = directory / sample
+        if candidate.is_file():
+            return candidate
+    return CASE_DIR / sample
+
+
+MISSING_SAMPLES = [sample for sample in SAMPLES if not _sample_path(sample).is_file()]
 pytestmark = pytest.mark.skipif(
     bool(MISSING_SAMPLES),
     reason=f"cases/ 缺少 JHora 案例样本: {', '.join(MISSING_SAMPLES)}",
@@ -44,6 +59,7 @@ SPECIAL_LAGNAS = [
     "Bhava Lagna",
     "Hora Lagna",
     "Ghati Lagna",
+    "Vighati Lagna",
     "Sree Lagna",
     "Pranapada Lagna",
     "Indu Lagna",
@@ -51,7 +67,12 @@ SPECIAL_LAGNAS = [
     "Varnada Lagna",
     "Kunda",
 ]
-SUNRISE_BASED_LAGNAS = ["Bhava Lagna", "Hora Lagna", "Ghati Lagna"]
+SUNRISE_BASED_LAGNAS = [
+    "Bhava Lagna",
+    "Hora Lagna",
+    "Ghati Lagna",
+    "Vighati Lagna",
+]
 SPHUTAS = [
     "Prana Sphuta",
     "Deha Sphuta",
@@ -149,11 +170,9 @@ def _parse_birth_data(path: Path) -> dict:
         "altitude": 0,
         "ayanamsa": ayanamsa,
         "true_nodes": SAMPLE_TRUE_NODES[sample_id],
+        # 主回归只比对星位/Vimsottari 等，关闭扩展 Dasa 以保持测试速度
+        "include_extended_metrics": False,
     }
-
-
-def _sample_path(sample: str) -> Path:
-    return CASE_DIR / sample
 
 
 def _parse_reference_longitudes(
@@ -253,6 +272,105 @@ def _parse_reference_body_details(path: Path) -> dict[str, dict[str, str]]:
     return refs
 
 
+def _parse_reference_panchanga(path: Path) -> dict[str, dict[str, str | float]]:
+    """解析 JHora 页首的 Panchanga 分类和显示到两位小数的剩余比例。"""
+    text = path.read_text(encoding="utf-8")
+    result: dict[str, dict[str, str | float]] = {}
+    for key in ("Tithi", "Nakshatra", "Yoga", "Karana"):
+        match = re.search(
+            rf"^{key}:\s+(.+?)\s+\([A-Za-z]{{2}}\)\s+\(([\d.]+)% left\)$",
+            text,
+            re.MULTILINE,
+        )
+        if match is None:
+            raise ValueError(f"{path.name} 缺少 {key} 参考值")
+        result[key.lower()] = {
+            "name": match.group(1).strip(),
+            "percent_left": float(match.group(2)),
+        }
+    return result
+
+
+def _parse_reference_varga_placements(path: Path) -> dict[str, dict[str, str]]:
+    """解析 JHora 南印度式文本盘中的全部 D-N 天体落座。"""
+    text = path.read_text(encoding="utf-8")
+    border = r"\+-----------------------------------------------\+"
+    blocks = re.findall(border + r"\n(.*?)\n" + border, text, re.DOTALL)
+    body_names = {
+        "As": "Lagna",
+        "Su": "Sun",
+        "Mo": "Moon",
+        "Ma": "Mars",
+        "Me": "Mercury",
+        "Ju": "Jupiter",
+        "Ve": "Venus",
+        "Sa": "Saturn",
+        "Ra": "Rahu",
+        "Ke": "Ketu",
+    }
+    signs = ("Ar", "Ta", "Ge", "Cn", "Le", "Vi", "Li", "Sc", "Sg", "Cp", "Aq", "Pi")
+    # 南印度式盘的星座位置固定；None 是中间标题区域，不属于宫格。
+    slots = (
+        (range(0, 5), (11, 0, 1, 2)),
+        (range(6, 11), (10, None, 3)),
+        (range(12, 17), (9, None, 4)),
+        (range(18, 23), (8, 7, 6, 5)),
+    )
+    token_pattern = re.compile(r"\b(As|Su|Mo|Ma|Me|Ju|Ve|Sa|Ra|Ke)(?:R)?\b")
+    result: dict[str, dict[str, str]] = {}
+    for block in blocks:
+        factor_match = re.search(r"D-(\d+)(?:\D|$)", block)
+        if factor_match is None:
+            continue
+        factor = f"D{factor_match.group(1)}"
+        rows = block.splitlines()
+        placements: dict[str, str] = {}
+        for line_indexes, sign_indexes in slots:
+            for line_index in line_indexes:
+                cells = rows[line_index].split("|")[1:-1]
+                for cell, sign_index in zip(cells, sign_indexes):
+                    if sign_index is None:
+                        continue
+                    for token in token_pattern.findall(cell):
+                        placements[body_names[token]] = signs[sign_index]
+        if set(placements) != set(MAIN_BODIES):
+            missing = sorted(set(MAIN_BODIES) - set(placements))
+            raise ValueError(f"{path.name} {factor} 缺少天体: {missing}")
+        result[factor] = placements
+    if not result:
+        raise ValueError(f"{path.name} 缺少可解析的分盘文本图")
+    return result
+
+
+def _parse_reference_varga_methods(path: Path) -> dict[str, int]:
+    """从 D-N 标题缩写解析该导出实际采用的分盘变体。"""
+    text = path.read_text(encoding="utf-8")
+    matches = re.findall(r"D-(\d+)(?:\s+\(([^)]+)\))?", text)
+    variant_methods = {
+        (2, "US"): 1,
+        (3, "US"): 5,
+        (7, "7-1"): 2,
+        (10, "5-8"): 3,
+        (16, "Rev"): 2,
+        (24, "Rev"): 2,
+        (60, "RvAr"): 3,
+    }
+    result: dict[str, int] = {}
+    for factor_text, variant in matches:
+        factor = int(factor_text)
+        key = f"D{factor}"
+        if key in result:
+            continue
+        if not variant or variant == "Trd":
+            result[key] = 1
+            continue
+        method = variant_methods.get((factor, variant))
+        if method is None:
+            raise ValueError(f"{path.name} {key} 包含未知变体: {variant}")
+        result[key] = method
+    return result
+
+
 def _angular_diff(left: float, right: float) -> float:
     diff = abs(left - right) % 360
     return min(diff, 360 - diff)
@@ -261,7 +379,7 @@ def _angular_diff(left: float, right: float) -> float:
 def _parse_reference_planet_dasa(
     path: Path,
     heading: str,
-    limit: int = 18,
+    limit: int | None = 18,
 ) -> list[dict[str, str]]:
     text = path.read_text(encoding="utf-8")
     start = text.find(heading)
@@ -291,7 +409,7 @@ def _parse_reference_planet_dasa(
     rows = []
     maha = None
     i = 0
-    while i + 1 < len(tokens) and len(rows) < limit:
+    while i + 1 < len(tokens) and (limit is None or len(rows) < limit):
         if (
             tokens[i] in PLANET_ABBR
             and tokens[i + 1] in PLANET_ABBR
@@ -306,7 +424,7 @@ def _parse_reference_planet_dasa(
             i += 2
         else:
             i += 1
-    if len(rows) < limit:
+    if limit is not None and len(rows) < limit:
         raise ValueError(f"{path.name} {heading} 记录不足: {len(rows)}")
     return rows
 
@@ -493,6 +611,8 @@ def test_generate_chart_matches_jhora_sample_special_lagna_longitudes(
 
 @pytest.mark.parametrize("sample", SAMPLES)
 def test_generate_chart_matches_jhora_sample_sunrise_based_lagnas(sample: str):
+    if sample in SUN_BASED_SPECIAL_LAGNA_CONFIG_INVALID:
+        pytest.skip("参考使用日出太阳基准，与当前特殊 Lagna 配置不同")
     path = _sample_path(sample)
     chart = generate_chart(_parse_birth_data(path), config_path=CONFIG_PATH)
     generated = chart.get("vedic", {}).get("planet_longitudes", {})

@@ -1,10 +1,10 @@
 # Task Plan: Jagannatha Hora 复刻
 
 ## Goal
-基于四份 Jagannatha Hora 文本/PDF 样本和本地配置修复当前代码，让可生成的排盘数据尽量与 JHora 对齐。当前验收优先使用用户允许的 5 度阈值；非经度表格使用样本中的离散数值做逐项比对。
+依据 `docs/JHora复刻验收标准.md` 优化当前工程，使所有已支持指标达到正式合格线，并补齐标准要求但当前尚未实现或缺少严格验收的输出。
 
 ## Current Phase
-Phase 20
+Phase 36
 
 ## Phases
 
@@ -147,6 +147,139 @@ Phase 20
 - [x] 运行样本测试、全量测试和编译检查
 - **Status:** complete
 
+### Phase 21: 按新标准核验 README 指标
+- [x] 提取中英文 README 的全部实测指标和状态
+- [x] 从当前七份 JHora 样例重新计算各项最大误差、分类和日期差
+- [x] 按 `docs/JHora复刻验收标准.md` 独立判定合格、需调查或失败
+- [x] 检查 README 数值、目标和状态是否与实测证据一致
+- [x] 运行相关测试并形成逐项核验报告
+- **Status:** complete
+
+### Phase 22: 新标准优化第一阶段——严格基线与根因诊断
+- [x] 为基础星位建立不再使用旧宽松阈值的失败基线
+- [x] 为 Bhava Bala、Dasha 建立不再使用旧宽松阈值的失败基线
+- [x] 诊断月亮/节点、Bhava Bala、完整 Dasha 三条链路的根因
+- [x] 形成按依赖拆分的实施计划，先完成基础星位修复
+- [x] 使用 TDD 验证修复，不改动无关模块
+- [x] 运行严格审计与全量测试，记录剩余差距
+- **Status:** complete
+
+### Phase 23: 按用户更新后的标准同步 README
+- [x] 识别标准正文中新调整的普通行星与 Bhava Bala 合格线
+- [x] 重新统计七份基础样本、三份扩展样本和全部六类扩展 Dasha
+- [x] 同步更新中英文 README 的数值、等级、缺口与星历安装说明
+- [x] 运行正式验收、其余回归测试和 Markdown 差异检查
+- **Status:** complete
+
+### Phase 24: 主 Dasha 全阶段口径与 README 二次同步
+- [x] 将 Vimsottari、Ashtottari 从前 18 条扩展为全部可见阶段
+- [x] 按配置有效性排除 `2`、`3`、`dai1` 的无效参考
+- [x] 统计当前配置可比的阶段标签和日期边界差异
+- [x] 同步中英文 README 的状态、样本数和正式测试结果
+- [x] 运行正式验收、其余回归和 Markdown 差异检查
+- **Status:** complete
+
+### Phase 25: UTC Ayanamsa 与主 Dasha 年长修正
+- [x] 比较固定年、恒星太阳年、回归太阳年和旧混合算法
+- [x] 将自定义 Ayanamsa 从本地 JD 改为 UTC JD 锚定
+- [x] 将当前配置主 Dasha 改为回归太阳年
+- [x] 校准显式 JHora 8 模式的版本级 Delta-T 微差
+- [x] 验证主 Vimsottari / Ashtottari 580 行全部一致
+- **Status:** complete
+
+### Phase 26: Bhava / Hora / Ghati / Vighati Lagna 配置分流
+- [x] 从三类参考值反解太阳基准和日出后时长
+- [x] 确认当前配置四样本使用出生太阳，另三样本使用日出太阳
+- [x] 按 `ContinuousSpecialLagnas` 实现当前配置路径
+- [x] 加入 1′ 正式验收并标记配置无效参考
+- [x] 改用真太阳中心通过真实地平线的日出时刻
+- [x] 补齐 Vighati Lagna，验证当前配置 16 项最大误差 0.030′
+- **Status:** complete
+
+### Phase 27: DE431、特殊 Lagna 精化与最终复核
+- [x] 将星历安装器锁定到官方历史 DE431 文件及校验值
+- [x] 在输出元数据中检测并报告 DE431/DE441/混合数据
+- [x] 修正 Lagna、Kunda 与 Pranapada，并补齐 Vighati Lagna
+- [x] 对 Bhava DrigBala 执行宫中点、吉凶、相位与系数组合扫描，拒绝无法跨样本成立的经验拟合
+- [x] 重跑正式验收和其余回归，同步中英文 README
+- [ ] 等待 JHora 宫位系统映射与 MC/12 宫头数值参考
+- [ ] 等待 JHora Shadbala/DrigBala 算法证据或可互验的细分导出
+- **Status:** complete_with_known_gaps
+
+### Phase 28: Shadbala 圆周跨界修正与再验收
+- [x] 从 JHora Ishta/Kashta 值反解三份样本的 Cheshta Bala，定位 Moon 与五星的圆周跨界错误
+- [x] 先加入 Paksha/Cheshta 跨 0° 失败测试，再实现最短角距修正
+- [x] 重新计算 Shadbala 汇总及 Bhava Bala，并确认误差下降且没有新增正式失败
+- [x] 穷举扩展 Dasha 的太阳标志、坐标系、岁差模式与年长候选，确认三个午夜边界不能用统一规则修正
+- [x] 同步中英文 README，并运行正式验收、其余回归、编译和差异检查
+- [ ] 等待 JHora Shadbala 分项或可互验算法，以继续还原 Sun Cheshta、其余强度分项和 Bhava DrigBala
+- **Status:** complete_with_known_gaps
+
+### Phase 29: Parasara 行星/Bhava 特殊相位配置
+- [x] 核对官方版本说明与本地 `AspectEvalAsPerParasara=1` 配置
+- [x] 对比旧增量式与 Parasara 覆盖式相位在三份样本 36 个宫位上的误差
+- [x] 先加入两个特殊相位失败测试，再将配置传入行星 Shadbala 与 Bhava DrigBala
+- [x] 重跑正式验收、其余回归、编译和差异检查，并同步中英文 README
+- [ ] 继续等待 JHora Shadbala 分项和 Bhava Madhya 数值，以收敛剩余误差
+- **Status:** complete_with_known_gaps
+
+### Phase 30: JHora 宫制编号与特殊相位侧翼还原
+- [x] 从 JHora 8.0 官方安装包静态提取宫制菜单及内部编号
+- [x] 确认 `HouseTypeWanted=1` 是 30° 等宫制，修正原 Placidus/Koch 误解
+- [x] 输出恒星黄道 MC 和当前等宫制的 12 个宫位参考经度
+- [x] 还原火星、木星、土星 Parasara 特殊相位的缺失侧翼区间
+- [x] 重跑正式验收与其余回归，同步中英文 README
+- [ ] 补采 JHora MC/12 宫头的可对照数值，完成 30″ 正式验收
+- [ ] 继续还原 JHora Shadbala 其余分项，收敛 Lord's Bala 与 Bhava 总值
+- **Status:** complete_with_known_gaps
+
+### Phase 31: Bhava Bala 参考配置有效性修正
+- [x] 追踪 Lord's Bala 到 Saptavargaja 的 D1/D2/D3/D7/D9/D12/D30 依赖
+- [x] 复用正式分盘测试，确认 `2`/`3`/`dai1` 的 D3/D7 与当前 INI 不同
+- [x] 按验收标准第 2.2 节将三份完整 Bhava 对比标记为参考无效
+- [x] 保留 Dig/Drig/Lord/总值差异作诊断数据，不再将它们计为正式失败
+- [x] 同步中英文 README，重跑正式验收和其余回归
+- [ ] 补采一份与当前 INI 全部 Shadbala 依赖配置一致的 Bhava 参考
+- **Status:** complete_with_known_gaps
+
+### Phase 32: 正式验收三态结果表达
+- [x] 核对标准中“合格 / 需调查 / 失败”的含义与 pytest 结果映射
+- [x] 仅在阶段名称顺序正确、日期恰差一天时标记 `xfail`
+- [x] 保持名称/顺序错误或超过一天的差异为严格失败
+- [x] 重跑正式验收与全量回归，同步中英文 README
+- **Status:** complete
+
+### Phase 33: 正式验收阈值集中管理
+- [x] 盘点正式测试中的角度、Rupa、特殊点和日期诊断阈值
+- [x] 将所有正式判定阈值集中到 `test_formal_acceptance.py` 顶部
+- [x] 消除判定逻辑中的散落数值，错误信息同步引用中央阈值
+- [x] 重跑全量测试，确认验收结果不变
+- **Status:** complete
+
+### Phase 34: JHora Natonnata Bala 黄经夹角修正
+- [x] 从 JHora 8.0 内部计算函数确认 Natonnata 使用 Lagna–太阳黄经夹角
+- [x] 先加入午夜、正午与跨 0° 三类失败测试
+- [x] 实现圆周夹角公式，同步修正 Kala Bala 和 Shadbala 总值
+- [x] 复测无效参考上的诊断差异，确认 Lord's 与总值继续下降
+- [x] 重跑全量测试并同步中英文 README
+- **Status:** complete
+
+### Phase 35: JHora 行星 DigBala 圆周角距修正
+- [x] 从 JHora 内部函数确认七曜无力方向及最短角距公式
+- [x] 先新增跨 `0°/360°` 的失败测试
+- [x] 实现 `0°–180°` 折叠，保证结果不超过 60 virupa
+- [x] 通过差量同步更新 Shadbala 总值与强度比
+- [x] 重跑全量测试并同步中英文 README
+- **Status:** complete
+
+### Phase 36: 实际生效计算配置元数据
+- [x] 根据验收标准第 2.2 节确定最小必要配置字段
+- [x] 先新增 Bhava/Shadbala 关键配置输出契约失败测试
+- [x] 输出岁差、节点、宫制编号/名称、宫位参考点、相位和年长源配置
+- [x] 将元数据同步到权威 `vedic` 输出槽
+- [x] 重跑全量测试并更新中英文 README
+- **Status:** complete
+
 ## Key Questions
 1. JHora 的文本导出和 PDF 输出分别覆盖哪些计算模块？
 2. 两个 Python 工程能直接复用哪些天文历算、印度占星分盘、dasha、ashtakavarga、匹配或报告能力？
@@ -175,12 +308,26 @@ Phase 20
 | 外部网页和仓库信息写入 findings.md，不直接写入计划正文 | 外部内容视为不可信资料，避免影响计划文件本身。 |
 | 当前先用本地 `jhora` 复刻主盘核心星位 | 已验证四份样本 10/10 进入 5 度阈值，先满足用户明确放宽的验收标准。 |
 | 使用样本文本中的 Ayanamsa 作为可选输入 | 四份样本并非完全同一 ayanamsa 设置；读取参考值后，Vimsottari 日期能稳定进入 30 天阈值。 |
-| Kunda 与 Avayoga Sphuta 只接入已验证稳定算法 | 两项在四份样本中都进入 5 度阈值；不稳定的 Vighati、Mrityu/Sookshma Sphuta 仍暂不输出。 |
+| 只接入能跨样本验证的派生点算法 | Kunda 已精确对齐；Vighati 使用经参考值反复验证的 5°/分钟速率；不用个案偏移。 |
+| 新标准核验不复用旧测试的宽松通过结论 | README 必须由当前样例的实际差值和 `docs/JHora复刻验收标准.md` 重新判定。 |
+| 新优化按依赖顺序推进 | 基础星位会影响分盘、Dasha 和派生点；先修上游，再修 Bhava/Dasha，避免下游反复返工。 |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 | PowerShell 环境无法识别 Get-Content/Test-Path | 1 | 改用 `cmd /c type` 和 `cmd /c if exist` 读取文件。 |
+| 三个并行诊断子任务均因会话用量限制中止 | 1 | 不重复消耗并发配额，改由主任务依次完成三条根因诊断。 |
+| `cases/2.txt` 不存在 | 1 | 样本实际位于 `cases/pdf_metrics_txt/`，后续通过测试中的统一路径解析器访问。 |
+| 临时星历诊断脚本读取顶层 `planet_longitudes` 触发 KeyError | 1 | 公共返回结构将结果放在 `chart["vedic"]["planet_longitudes"]`，修正脚本后重跑。 |
+| Web 工具拒绝直接打开带查询参数的 GitHub API URL | 1 | 改用只读 `curl` 获取官方标签列表，已成功定位 v2.02。 |
+| v2.02 标签的 `ephe/sedeltat.txt` 与根目录路径均返回 404 | 2 | 改查该标签的完整文件树及发布包，不再猜测路径。 |
+| 沙箱内再次读取 GitHub API 时 DNS 解析失败 | 2 | 按环境规则在获批的只读网络访问中重试；官方响应已成功返回。 |
+| 扫描整个用户目录时部分 macOS 隐私目录拒绝访问 | 1 | 已扫描所有可读路径且未发现所需星历文件；不申请读取与项目无关的隐私目录。 |
+| ImageMagick 生成 PDF 联系表时提示无可写字体缓存 | 1 | 联系表仍成功生成且无文字渲染缺失；原始页继续用 Poppler 输出核验。 |
+| 首次读取 Shadbala 扫描 JSON 使用错误路径，输出退回整个文件并被截断 | 1 | 改用 `.shadbalaMethodScan.dai.bestCandidates` 精确读取前十项。 |
+| 更新诊断记录时补丁上下文少了一个空格 | 1 | 先读取实际错误表行，再用精确上下文重试。 |
+| GitHub API 查询历史星历时先出现 SSL 错误，获批重试后触发匿名限流 | 2 | 不再重复 API 查询，转向官方仓库历史方案。 |
+| 浅克隆官方仓库历史的审批因环境额度不足被拒绝 | 1 | 当时未绕过限制；后续在条件允许时取得官方历史仓库，已锁定并校验 DE431 文件。 |
 
 ## Notes
 - 面向用户的回复使用中文，最终重点说明做了什么、如何验证、剩余风险。

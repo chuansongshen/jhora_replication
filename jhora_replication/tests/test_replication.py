@@ -18,10 +18,21 @@ from jhora_replication.engine import generate_chart
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "配置" / "jhora.ini"
-ZHAO_TXT = PROJECT_ROOT / "cases" / "zhao.txt"
+_CASE_DIR = PROJECT_ROOT / "cases"
+ZHAO_TXT = next(
+    (
+        p
+        for p in (
+            _CASE_DIR / "pdf_metrics_txt" / "zhao.txt",
+            _CASE_DIR / "zhao.txt",
+        )
+        if p.is_file()
+    ),
+    _CASE_DIR / "pdf_metrics_txt" / "zhao.txt",
+)
 pytestmark = pytest.mark.skipif(
     not ZHAO_TXT.is_file(),
-    reason="cases/zhao.txt 未提供，跳过 JHora 案例对照测试",
+    reason="cases/pdf_metrics_txt/zhao.txt 未提供，跳过 JHora 案例对照测试",
 )
 
 @pytest.fixture(scope="module")

@@ -12,7 +12,8 @@ time‑zones.
 import math
 import pytest
 
-from jhora_replication import engine
+from jhora_replication import bala, engine
+from jhora_replication.tests import test_bhava_bala_dasa_extensions as metrics
 from jhora.horoscope.chart import charts, strength as strength_mod
 from jhora.panchanga import drik
 
@@ -51,6 +52,119 @@ SAMPLES = [
 
 _EPS = 1e-6
 
+
+@pytest.mark.parametrize(
+    ("ascendant", "sun", "day_strength"),
+    (
+        (0.0, 90.0, 0.0),
+        (180.0, 90.0, 60.0),
+        (350.0, 10.0, 70.0 / 3.0),
+    ),
+)
+def test_natonnata_bala_uses_lagna_sun_arc(
+    ascendant: float,
+    sun: float,
+    day_strength: float,
+) -> None:
+    """JHora 以 Lagna/太阳黄经夹角计算 Natonnata，并正确处理跨 0°。"""
+    values = bala._jhora_natonnata_bala(ascendant, sun)
+
+    assert values == pytest.approx(
+        [
+            day_strength,
+            60.0 - day_strength,
+            60.0 - day_strength,
+            60.0,
+            day_strength,
+            day_strength,
+            60.0 - day_strength,
+        ]
+    )
+
+
+def test_planet_dig_bala_uses_shortest_arc_across_zero_degrees() -> None:
+    """JHora 把行星到无力方向的角距折叠到 0°–180°。"""
+    values = bala._jhora_planet_dig_bala(
+        350.0,
+        [350.0, 170.0, 80.0, 170.0, 170.0, 260.0, 350.0],
+    )
+
+    assert values == pytest.approx([30.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    assert all(0.0 <= value <= 60.0 for value in values)
+
+
+def test_paksha_bala_uses_shortest_arc_across_zero_degrees():
+    """太阳/月亮跨 0° 时必须按圆周最短角距计算 Paksha Bala。"""
+    values = bala._jhora_paksha_bala(
+        350.0,
+        10.0,
+        benefics=(1, 4, 5),
+        malefics=(0, 2, 3, 6),
+    )
+
+    assert values == pytest.approx(
+        [
+            60.0 - 20.0 / 3.0,
+            2.0 * 20.0 / 3.0,
+            60.0 - 20.0 / 3.0,
+            60.0 - 20.0 / 3.0,
+            20.0 / 3.0,
+            20.0 / 3.0,
+            60.0 - 20.0 / 3.0,
+        ],
+        abs=0.01,
+    )
+    assert all(0.0 <= value <= 120.0 for value in values)
+
+
+def test_cheshta_bala_wraps_angles_and_restores_moon_value():
+    """JHora Ishta/Kashta 反解值要求 Cheshta 角距在 0°–180° 内。"""
+    birth = metrics._parse_birth_data(metrics._full_path("3.txt"))
+    date_parts = tuple(map(int, birth["date"].split("-")))
+    time_parts = tuple(map(int, birth["time"].split(":")))
+    jd = drik.utils.julian_day_number(date_parts, time_parts)
+    place = drik.Place(
+        "tmp",
+        birth["lat"],
+        birth["lon"],
+        birth["timezone"],
+    )
+    drik.set_ayanamsa_mode(
+        "SIDM_USER",
+        ayanamsa_value=birth["ayanamsa"],
+        jd=jd - birth["timezone"] / 24.0,
+    )
+
+    values = bala._jhora_cheshta_bala(jd, place, strength_mod=strength_mod)
+
+    assert values[1] == pytest.approx(45.15, abs=0.02)  # Moon
+    assert values[4] == pytest.approx(45.31, abs=0.1)  # Jupiter
+    assert all(0.0 <= value <= 60.0 for value in values)
+
+
+def test_planet_drigbala_uses_configured_parasara_special_aspects():
+    """行星 Shadbala 也必须执行 AspectEvalAsPerParasara 配置。"""
+    birth = metrics._parse_birth_data(metrics._full_path("3.txt"))
+    date_parts = tuple(map(int, birth["date"].split("-")))
+    time_parts = tuple(map(int, birth["time"].split(":")))
+    jd = drik.utils.julian_day_number(date_parts, time_parts)
+    place = drik.Place("tmp", birth["lat"], birth["lon"], birth["timezone"])
+    drik.set_ayanamsa_mode(
+        "SIDM_USER",
+        ayanamsa_value=birth["ayanamsa"],
+        jd=jd - birth["timezone"] / 24.0,
+    )
+
+    values = bala._jhora_planet_drig_bala(
+        jd,
+        place,
+        strength_mod=strength_mod,
+    )
+
+    assert values[0] == pytest.approx(7.58, abs=0.01)  # Sun
+    assert values[5] == pytest.approx(12.48, abs=0.01)  # Venus
+
+
 @pytest.mark.parametrize("birth_data", SAMPLES)
 def test_shadbala_consistency(birth_data):
     chart = engine.generate_chart(birth_data)
@@ -62,7 +176,12 @@ def test_shadbala_consistency(birth_data):
     time_parts = tuple(int(p) for p in birth_data["time"].split(':'))
     jd = drik.utils.julian_day_number(date_parts, time_parts)
     place = drik.Place("tmp", birth_data["lat"], birth_data["lon"], birth_data["timezone"])
-    expected = strength_mod.shad_bala(jd, place)
+    expected = bala.apply_jhora_shadbala_corrections(
+        strength_mod.shad_bala(jd, place),
+        jd,
+        place,
+        strength_mod=strength_mod,
+    )
     # expected is a list where index 6 holds the total sum, index 8 the strength ratio list
     # Build dict matching engine output structure
     planets = list(range(7))  # Sun..Saturn indices (Ketu excluded)

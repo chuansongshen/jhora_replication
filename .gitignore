@@ -6,3 +6,9 @@ __pycache__/
 
 # 本地 JHora 案例样本，文件较大且可能包含个人资料，不提交。
 cases/
+
+# Swiss Ephemeris 二进制由安装脚本在本地获取，避免混入仓库和许可证边界。
+配置/ephe/*.se1
+配置/ephe/.*.tmp
+配置/ephe/.*.download
+tmp/

@@ -18,7 +18,7 @@ VedicAstroEngineLite 与 PyJHora 两套实现中共享同一份配置信息。
 >>> from jhora_replication.jhora_config import get_config
 >>> cfg = get_config()
 >>> cfg.enums['HouseTypeWanted']
-HouseTypeWanted.PLANDUS_KOCH  # 示例枚举值
+HouseTypeWanted.EQUAL
 '''
 
 import logging
@@ -44,12 +44,20 @@ _logger.setLevel(os.getenv('JHORA_LOG_LEVEL', 'WARNING').upper())
 # 枚举定义（仅列出文档中出现的枚举键）
 # ---------------------------------------------------------------------------
 class HouseTypeWanted(Enum):
-    """宫位系统枚举
-    1: Placidus‑Koch（文档中对应的值）
-    0: 其它（保留）
-    """
-    PLACIDUS_KOCH = 1
-    OTHER = 0
+    """JHora 8.0 ``HouseTypeWanted`` 宫位系统编号。"""
+
+    EACH_RASI = 0
+    EQUAL = 1
+    NAKSHATRA_PADA_EQUAL = 2
+    PORPHYRY_SRIPATHI = 3
+    PLACIDUS = 4
+    KOCH = 5
+    REGIOMONTANUS = 6
+    CAMPANUS = 7
+    AXIAL_ROTATION = 8
+    POLICH_PAGE_TOPOCENTRIC = 9
+    ALCABITIUS = 10
+    SRI_SURYA_SIDDHANTA = 11
 
 class HouseCuspsInMiddle(Enum):
     """宫主位是否位于宫中间
@@ -122,7 +130,9 @@ def _load_ini(path: Path) -> ConfigParser:
     """读取 INI 文件并返回 ``ConfigParser`` 实例
     提供统一的错误信息，以便上层捕获
     """
-    parser = ConfigParser()
+    # JHora 原生 INI 含有重复键，后出现的值为有效配置。
+    parser = ConfigParser(strict=False)
+    parser.optionxform = str
     try:
         parser.read(path, encoding="utf-8")
     except Exception as e:
