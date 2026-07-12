@@ -2,7 +2,7 @@
 ===================
 模块说明
 --------
-本模块负责将 `配置/jhora.ini` 中的所有键值统一映射为 Python 可直接使用的对象。
+本模块负责将 `config/jhora.ini` 中的所有键值统一映射为 Python 可直接使用的对象。
 相较于 `config.py`，本文件提供 **枚举映射**（Enum）以及 **统一的访问接口**，便于在
 VedicAstroEngineLite 与 PyJHora 两套实现中共享同一份配置信息。
 
@@ -149,7 +149,7 @@ def get_config(ini_path: str | Path | None = None):
     参数
     ----
     ini_path: 可选的 INI 文件路径，若为 ``None`` 则使用默认路径
-        ``默认路径 = 项目根目录/配置/jhora.ini``
+        ``默认路径 = 项目根目录/config/jhora.ini``
 
     返回值
     -------

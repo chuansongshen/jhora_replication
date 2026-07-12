@@ -15,7 +15,7 @@
   - `PP` 归入 Pranapada 行；
   - 其余 Bhava Bala、扩展 Dasa、Arudha、BB 等指标保留独立行。
 - 保留 API 区域的 `mc` / `cusps` 字段说明，因为工程仍然输出这些字段。
-- 在实测范围说明中写明当前排盘使用 `Calculation Options as recommended by author`，并由 `配置/jhora.ini` 固化当前设置。
+- 在实测范围说明中写明当前排盘使用 `Calculation Options as recommended by author`，并由 `config/jhora.ini` 固化当前设置。
 - 中英文 README 的指标顺序、数值、状态和测试数量保持一致。
 
 ### 验收标准
@@ -23,7 +23,7 @@
 - 删除 MC 和 12 宫头的连续数值验收阈值、汇总行和验收优先级条目。
 - `4.2` 节只保留 Lagna 验收要求。
 - 保留“宫位系统、宫位参考点位于宫首或宫中”等配置一致性要求，因为它们仍影响 Bhava、Arudha 和其他计算。
-- 在配置前提中写明当前工程基准采用 `Calculation Options as recommended by author`；实际可复现值以 `配置/jhora.ini` 为准。
+- 在配置前提中写明当前工程基准采用 `Calculation Options as recommended by author`；实际可复现值以 `config/jhora.ini` 为准。
 
 ## 指标表结构
 

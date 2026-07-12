@@ -15,7 +15,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-_PROJECT_EPHEMERIS_DIR = Path(__file__).resolve().parents[1] / "配置" / "ephe"
+_PROJECT_EPHEMERIS_DIR = Path(__file__).resolve().parents[1] / "ephe"
 _REQUIRED_1800_FILES = ("sepl_18.se1", "semo_18.se1")
 _J2000 = 2451545.0
 _JHORA8_DELTA_T_TABLE_END_YEAR = 2019.0

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """辅助标记：A2–A11、UL、SL、BB、PP（及 AL）。
 
-对齐 JHora 配置（见 ``配置/jhora.ini``）：
-- ``NodesInArudhas=1``：水瓶宫用 Rahu 作 Arudha 宫主
+对齐 JHora 配置（见 ``config/jhora.ini``）：
+- ``NodesInArudhas=1``：天蝎/水瓶按传统宫主与 Ketu/Rahu 动态比较
+- ``HousesFromNodesReversed=1``：共同守护星比较时节点按逆向推进度计算
 - 度数公式：``arudha = (2 * lord_longitude - house_reference) mod 360``
   其中 ``house_reference = Lagna + (house_index * 30°)``（等宫制自 Lagna 起算）
 
@@ -39,7 +40,7 @@ _MARKER_ORDER = (
     "PP",
 )
 
-# 黄道宫主：Ar..Pi。NodesInArudhas：水瓶(10) 用 Rahu(7)
+# 黄道宫主：Ar..Pi。节点表用于共同守护星比较缺少完整输入时的兼容回退。
 _SIGN_LORDS_TRAD: Sequence[int] = (2, 5, 3, 1, 0, 3, 5, 2, 4, 6, 6, 4)
 _SIGN_LORDS_NODES: Sequence[int] = (2, 5, 3, 1, 0, 3, 5, 2, 4, 6, 7, 4)
 _PLANET_KEYS: Sequence[str] = (
@@ -61,6 +62,7 @@ def compute_aux_markers(
     planet_longitudes: Mapping[str, float],
     *,
     nodes_in_arudhas: bool = True,
+    houses_from_nodes_reversed: bool = True,
     arudhas_mod: Any | None = None,
 ) -> Dict[str, float]:
     """计算辅助标记绝对黄道经度（0..360）。"""
@@ -76,6 +78,7 @@ def compute_aux_markers(
                 float(lagna),
                 planet_longitudes,
                 nodes_in_arudhas=nodes_in_arudhas,
+                houses_from_nodes_reversed=houses_from_nodes_reversed,
             )
         )
 
@@ -109,6 +112,7 @@ def _degree_bhava_arudhas(
     planet_longitudes: Mapping[str, float],
     *,
     nodes_in_arudhas: bool,
+    houses_from_nodes_reversed: bool = True,
 ) -> Dict[str, float]:
     """JHora 风格度数 Arudha。"""
     lords = _SIGN_LORDS_NODES if nodes_in_arudhas else _SIGN_LORDS_TRAD
@@ -121,15 +125,21 @@ def _degree_bhava_arudhas(
     for house in range(12):
         house_sign = int((lagna // 30.0 + house) % 12)
         lord = lords[house_sign]
+        if nodes_in_arudhas and house_sign in (7, 10):
+            lord = _select_node_colord_lord(
+                house_sign,
+                planet_longitudes,
+                houses_from_nodes_reversed=houses_from_nodes_reversed,
+            )
         if lord not in lord_long:
             logger.debug("缺少宫主 %s 经度，跳过 house=%d", lord, house + 1)
             continue
         # 等宫制：第 h 宫参考点 = Lagna + h*30°
         ref_long = (lagna + house * 30.0) % 360.0
         arudha = (2.0 * lord_long[lord] - ref_long) % 360.0
-        # ExceptionsInBhavaArudhas：若落在本宫或对宫，取自该点起第 10 宫
-        ar_sign = int(arudha // 30.0)
-        if ar_sign == house_sign or ar_sign == (house_sign + 6) % 12:
+        # ExceptionsInBhavaArudhas：按等宫宫中点判断本宫/对宫。
+        relative_house = int((((arudha - lagna) % 360.0) / 30.0) + 0.5) % 12
+        if relative_house in {house, (house + 6) % 12}:
             arudha = (arudha + 270.0) % 360.0
 
         if house == 0:
@@ -139,6 +149,109 @@ def _degree_bhava_arudhas(
         else:
             out[f"A{house + 1}"] = arudha
     return out
+
+
+def _select_node_colord_lord(
+    sign: int,
+    planet_longitudes: Mapping[str, float],
+    *,
+    houses_from_nodes_reversed: bool,
+) -> int:
+    """按 JHora 共同守护星规则选择 Scorpio/Aquarius 宫主。"""
+    from jhora import const, utils
+    from jhora.horoscope.chart import house as house_mod
+
+    pairs = {
+        7: (const.MARS_ID, const.KETU_ID),
+        10: (const.SATURN_ID, const.RAHU_ID),
+    }
+    traditional, node = pairs[sign]
+    names = _PLANET_KEYS
+    if any(name not in planet_longitudes for name in names):
+        logger.debug("共同宫主比较缺少行星经度: sign=%d", sign)
+        return int(traditional)
+
+    positions = [["L", (int(float(planet_longitudes["Lagna"]) // 30), 0.0)]]
+    positions.extend(
+        [
+            index,
+            (
+                int(float(planet_longitudes[name]) // 30) % 12,
+                float(planet_longitudes[name]) % 30.0,
+            ),
+        ]
+        for index, name in enumerate(names)
+    )
+    p_to_h = utils.get_planet_house_dictionary_from_planet_positions(positions)
+    house_to_planets = utils.get_house_planet_list_from_planet_positions(positions)
+    traditional_house = int(p_to_h[traditional])
+    node_house = int(p_to_h[node])
+
+    if traditional_house == sign and node_house != sign:
+        return int(node)
+    if node_house == sign and traditional_house != sign:
+        return int(traditional)
+
+    def companion_count(planet: int, house: int) -> int:
+        return sum(
+            int(p_to_h[p]) == house
+            for p in const.SUN_TO_KETU
+            if int(p) != planet
+        )
+
+    traditional_companions = companion_count(traditional, traditional_house)
+    node_companions = companion_count(node, node_house)
+    if traditional_companions != node_companions:
+        return int(
+            traditional
+            if traditional_companions > node_companions
+            else node
+        )
+
+    def aspect_score(house: int) -> int:
+        dispositor = int(const.house_owners[house])
+        relevant = (int(const.MERCURY_ID), int(const.JUPITER_ID), dispositor)
+        aspects = house_mod.aspected_planets_of_the_raasi(
+            house_to_planets,
+            house,
+        )
+        return sum(int(p_to_h[p]) == house for p in relevant) + sum(
+            p in aspects for p in relevant
+        )
+
+    traditional_aspects = aspect_score(traditional_house)
+    node_aspects = aspect_score(node_house)
+    if traditional_aspects != node_aspects:
+        return int(
+            traditional if traditional_aspects > node_aspects else node
+        )
+
+    traditional_dignity = int(
+        const.house_strengths_of_planets[traditional][traditional_house]
+    )
+    node_dignity = int(const.house_strengths_of_planets[node][node_house])
+    if traditional_dignity != node_dignity:
+        return int(traditional if traditional_dignity > node_dignity else node)
+
+    def modality_rank(house: int) -> int:
+        if house in const.dual_signs:
+            return 3
+        if house in const.fixed_signs:
+            return 2
+        return 1
+
+    traditional_modality = modality_rank(traditional_house)
+    node_modality = modality_rank(node_house)
+    if traditional_modality != node_modality:
+        return int(
+            traditional if traditional_modality > node_modality else node
+        )
+
+    traditional_degree = float(planet_longitudes[names[traditional]]) % 30.0
+    node_degree = float(planet_longitudes[names[node]]) % 30.0
+    if houses_from_nodes_reversed:
+        node_degree = 30.0 - node_degree
+    return int(traditional if traditional_degree > node_degree else node)
 
 
 def _first_present(

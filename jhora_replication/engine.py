@@ -645,13 +645,27 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
         for body, fn in special_lagnas.items():
             sign, longitude = fn(jd, place)
             planet_longitudes[body] = sign * 30 + longitude
-        varnada_sign, varnada_longitude = charts.varnada_lagna(
-            (date.year, date.month, date.day),
-            (time.hour, time.minute, time.second),
-            place,
-            varnada_method=1,
+        # PyJHora 的方法 1 会在内部重算 Hora Lagna，绕过当前 JHora 配置的
+        # 连续特殊 Lagna 路径。沿用同一 BV Raman 计数规则，但复用上面已经
+        # 对齐并输出的 Lagna/Hora Lagna，避免两套 Hora 定义产生整宫偏差。
+        lagna_sign = int(planet_longitudes["Lagna"] // 30) % 12
+        hora_sign = int(planet_longitudes["Hora Lagna"] // 30) % 12
+        lagna_is_odd = lagna_sign in const.odd_signs
+        hora_is_odd = hora_sign in const.odd_signs
+        lagna_count = lagna_sign + 1 if lagna_is_odd else 12 - lagna_sign
+        hora_count = hora_sign + 1 if hora_is_odd else 12 - hora_sign
+        if lagna_is_odd == hora_is_odd:
+            varnada_count = (lagna_count + hora_count) % 12
+        else:
+            varnada_count = abs(lagna_count - hora_count) % 12
+        varnada_sign = (
+            (varnada_count - 1) % 12
+            if lagna_is_odd
+            else (-varnada_count) % 12
         )
-        planet_longitudes["Varnada Lagna"] = varnada_sign * 30 + varnada_longitude
+        planet_longitudes["Varnada Lagna"] = (
+            varnada_sign * 30 + planet_longitudes["Lagna"] % 30
+        )
         planet_longitudes["Kunda"] = (planet_longitudes["Lagna"] * 81) % 360
         planet_longitudes["Prana Sphuta"] = (
             planet_longitudes["Lagna"] * 5 + planet_longitudes["Gulika"]
@@ -830,6 +844,11 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             jd,
             place,
             strength_mod=strength_mod,
+            varga_methods={
+                factor: int(vargas["Lagna"][f"D{factor}"]["method"])
+                for factor in strength_mod.const.sapthavargaja_factors
+                if factor != 1
+            },
             use_parasara_aspects=use_parasara_aspects,
         )
         shadbala_result = {}
@@ -878,7 +897,7 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
                     jd,
                     place,
                     shadbala_result,
-                    asc_sign,
+                    full_ascendant,
                     strength_mod=strength_mod,
                     use_parasara_aspects=use_parasara_aspects,
                 )
@@ -904,6 +923,15 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
                     jd,
                     place,
                     planet_longitudes,
+                    nodes_in_arudhas=bool(
+                        getattr(cfg, "numeric", {}).get("NodesInArudhas", 1)
+                    ),
+                    houses_from_nodes_reversed=bool(
+                        getattr(cfg, "numeric", {}).get(
+                            "HousesFromNodesReversed",
+                            1,
+                        )
+                    ),
                 )
                 aux_markers_mod.merge_markers_into_longitudes(
                     planet_longitudes, aux_marker_result
@@ -951,7 +979,7 @@ def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = 
 
     1. **Validate** the input ``birth_data`` ensuring required keys are present and
        correctly formatted.
-    2. **Load** the JHora configuration file (default ``配置/jhora.ini``) and
+    2. **Load** the JHora configuration file (default ``config/jhora.ini``) and
        parse boolean, enum, numeric and string settings.
     3. **Invoke** the Vedic and PyJHora calculation engines, handling missing
        external dependencies by falling back to empty results.
@@ -971,7 +999,7 @@ def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = 
         copy to avoid mutating the caller's dictionary.
     config_path:
         Optional path to the ``jhora.ini`` configuration file. If omitted, the
-        default configuration located at ``配置/jhora.ini`` relative to the project
+        default configuration located at ``config/jhora.ini`` relative to the project
         root is used.
 
     Returns
@@ -1013,7 +1041,7 @@ def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = 
     if extra_keys:
         logger.warning("birth_data contains unexpected keys that will be ignored: %s", ", ".join(sorted(extra_keys)))
     if config_path is None:
-        cfg_path = Path("配置/jhora.ini").expanduser().resolve()
+        cfg_path = Path("config/jhora.ini").expanduser().resolve()
     else:
         # Accept both Path objects and strings without double‑wrapping.
         cfg_path = config_path if isinstance(config_path, Path) else Path(config_path)

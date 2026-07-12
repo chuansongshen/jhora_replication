@@ -5,7 +5,7 @@
 **Goal:** Produce a pure‑text natal chart (Rasi + all configured divisional charts, Dasa, Amsa Bala, Arudha, Upagraha, etc.) that matches the output of the original Jagannatha Hora (JHora 8.0) within a 0.1° tolerance, without generating PDF or images.
 
 **Architecture:**
-- 新增 `jhora_replication` 包，负责读取 `配置/jhora.ini`、调用 VedicAstroEngineLite 与 PyJHora、并在返回结果上进行 JHora‑specific 的后处理。
+- 新增 `jhora_replication` 包，负责读取 `config/jhora.ini`、调用 VedicAstroEngineLite 与 PyJHora、并在返回结果上进行 JHora‑specific 的后处理。
 - 读取配置后统一提供布尔或枚举给后处理层，实现逆向分盘、1°→D30、Upagraha 口径、Arudha 例外、Amsa Bala 开关、Dasa 选项、Tajaka 精确运动等。
 
 **Tech Stack:** Python 3.12，`vedic_astro_engine_lite`，`PyJHora`，`pytest`，`configparser`，`ReportLab`（仅保留代码框架，无 PDF 生成）
@@ -39,7 +39,7 @@
 | **6** | `jhora_replication/tests/test_house_system.py` | 验证使用 Placidus‑Koch（`HouseTypeWanted=1`、`HouseCuspsInMiddle=1`）时 `lagna` 与 `cusps` 与原版一致。 | `assert chart["lagna"] == 17.823...` |
 | **7** | `jhora_replication/tests/test_missing_divisions.py` | 检查 D5、D8、D11、D108、D150 已被从 PyJHora 补全并在容差内。 | `assert "D5" in chart["vargas"]["Sun"]` |
 | **8** | `jhora_replication/tests/test_tajaka.py` | 确认 `chart["tajaka"]["solar_motion"] == "exact"`，并验证 `sidereal_year` 常数。 | `assert chart["tajaka"]["sidereal_year"] == 365.256364` |
-| **9** | `README.md` | 添加使用示例与配置解释，示例代码 `generate_chart(birth, config_path="配置/jhora.ini")`。 |
+| **9** | `README.md` | 添加使用示例与配置解释，示例代码 `generate_chart(birth, config_path="config/jhora.ini")`。 |
 | **10** | `.github/workflows/ci.yml` | 设置 GitHub Actions，执行 `pytest -q` 并在每次 push/pull‑request 时报告。 |
 | **11** | `pyproject.toml` | 将 `jhora_replication` 列入 `packages`，确保 `pip install -e .` 能直接导入。 |
 

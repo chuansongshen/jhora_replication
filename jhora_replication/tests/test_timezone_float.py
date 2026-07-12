@@ -1,14 +1,17 @@
-import pytest
 from jhora_replication.engine import generate_chart
 
-def test_float_timezone_is_accepted():
+import pytest
+
+
+@pytest.mark.parametrize("timezone_value", [8, 8.0, 5.5, -5.0])
+def test_numeric_timezone_is_accepted(timezone_value: int | float) -> None:
     birth_data = {
         "date": "1990-01-01",
         "time": "12:00",
-        "timezone": 8.0,  # 浮点时区
+        "timezone": timezone_value,
         "lat": 23.5,
         "lon": 120.0,
+        "include_extended_metrics": False,
     }
     result = generate_chart(birth_data)
-    assert isinstance(result, dict)
-    assert "vedic" in result and "pyjhora" in result
+    assert result["vedic"]["planet_longitudes"]

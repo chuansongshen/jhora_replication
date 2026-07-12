@@ -11,7 +11,7 @@ from jhora_replication.engine import generate_chart
 
 # Resolve configuration path relative to the project root.
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
-CONFIG_PATH = PROJECT_ROOT / "配置" / "jhora.ini"
+CONFIG_PATH = PROJECT_ROOT / "config" / "jhora.ini"
 
 # Constants – keep at module level for clarity and style compliance.
 DIVISIONS = ["D5", "D8", "D11", "D108", "D150"]

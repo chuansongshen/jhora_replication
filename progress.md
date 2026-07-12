@@ -8,9 +8,9 @@
 - Actions taken:
   - 读取并遵循用户提供的全局 AGENTS 指南。
   - 加载 `using-superpowers`、`planning-with-files`、`pdf` 和 `computer-use` 技能说明。
-  - 检查当前目录，确认存在 `zhao.txt`、`zhao.pdf` 和 `配置/`。
+  - 检查当前目录，确认存在 `zhao.txt`、`zhao.pdf` 和早期配置资产目录。
   - 创建持久计划文件、发现记录和进度日志。
-  - 读取 `配置总结.md` 与 `jhora.ini`，确认 JHora 8.0 及关键计算/显示偏好。
+  - 读取早期配置说明与 `jhora.ini`，确认 JHora 8.0 及关键计算/显示偏好。
   - 使用 Python 和 PyMuPDF 抽取 `zhao.pdf` 文本，确认 PDF 为 11 页。
   - 抽取 `zhao.txt` 的关键段落，确认 basic 与 complete calculation 的主要模块范围。
 - Files created/modified:
@@ -279,7 +279,7 @@
   - 星历单元测试已从“模块不存在”变为 4/4 通过；严格星位从 5 个失败降到仅元数据同步 1 项失败，已补上该同步键。
   - 正式基础验收现为 22/22 通过；无星历目录的全量回归仅剩 4 个正式环境失败（204 passed、6 skipped），并已记录两份官方文件的长度和 SHA-256。
   - 已先新增星历安装器的离线原子安装与损坏拒绝测试；下一步确认缺少脚本的失败，再实现下载/校验逻辑。
-  - 星历安装器测试已从导入失败变为 2/2 通过；已用临时官方文件离线安装到被忽略的 `配置/ephe`，并将正式测试改为接受显式、环境或项目本地三种受控来源。
+  - 星历安装器测试已从导入失败变为 2/2 通过；已用临时官方文件离线安装到被忽略的 `ephe/`，并将正式测试改为接受显式、环境或项目本地三种受控来源。
   - 安装数据后的基础/安装专项为 28 passed，全量回归为 210 passed、6 skipped；开始为 Bhava Bala 与全部扩展 Dasha 建立严格失败基线。
   - 已新增 Bhava 五列/排序和六类扩展 Dasha 全行名称/顺序/日期的严格断言，准备观察当前失败分布。
   - 新严格基线得到 21 failed、22 deselected；已区分真实顺序/日期错误与行星缩写格式差异，并确认 Kendradi/Drig 多输出第二循环。
@@ -401,3 +401,106 @@
   - 先新增缺少 `calculation_config` 的失败测试，再在实际计算路径填充元数据。
   - 将元数据从 PyJHora 结果同步到权威 `vedic` 槽，便于后续参考有效性自动审计。
   - 全量结果为 `281 passed, 18 skipped, 3 xfailed`，中英文 README 已同步。
+
+## Session: 2026-07-12
+
+### Phase 37: 评审问题修正与验收透明化
+- **Status:** complete
+- Actions taken:
+  - 对 HEAD 后的十个未提交文件完成增量评审并复现问题。
+  - 常规全量为 `336 passed, 128 skipped`，正式套件为 `111 passed, 70 skipped`。
+  - 临时启用全部严格参考后，Bhava 得到 `7 failed, 3 skipped`；扩展 Dasha 在达到 20 个失败后停止，证实空名单掩盖真实差异。
+  - 用红绿测试将案例发现收紧为 `case数字.txt`，侧写文件不再进入完整案例列表。
+  - 恢复整数、浮点、半小时时区与负时区覆盖，并恢复实际配置标志检查；这些测试不依赖本地案例文件。
+  - 移除空白严格名单和 Varnada `60°` 放行；有效参考全部执行，正式结果现为 `154 passed, 37 xfailed`。
+  - 删除已被正式逐行测试覆盖的五个宽松扩展 Dasha 开发测试，避免重复且全部跳过的验收。
+  - Panchanga 正式测试新增从 JHora 打印经度推导的序号校验，十份样本全部通过。
+  - 重新统计十份案例：主离散项 400、Varga 2,200、Vimsottari 810、Ashtottari 640、Bhinna 960、Graha Pinda 70；中英文 README 已同步。
+  - 最终正式验收为 `154 passed, 37 xfailed`；全量为 `397 passed, 42 xfailed`；无意外失败和跳过，编译与差异检查通过。
+
+### Phase 38: Varnada Lagna 两盘偏差修正
+- **Status:** complete
+- Actions taken:
+  - 对比 PyJHora 四种 Varnada 方法及十份参考，确认 JHora 采用的仍是方法 1 的星座计数与 Lagna 度数。
+  - 追踪到方法 1 内部 Hora Lagna 与当前已验收 Hora Lagna 在 case2/case9 各差一个星座，正好解释最终约 `60°` 偏差。
+  - 先移除 Varnada `xfail`，确认 case2/case9 分别以 Pisces/Taurus、Virgo/Cancer 的星座错误真实失败。
+  - 保留 BV Raman 计数规则，改为复用已验收的 Lagna/Hora Lagna；十盘最大误差降至 `0.311′`，全部满足 `5′` 正式上界。
+  - 将 Varnada 验收移入正式套件并同步 README；正式结果为 `164 passed, 37 xfailed`，全量为 `399 passed, 40 xfailed`。
+  - 编译和差异检查通过，无意外失败或跳过。
+
+### Phase 39: Bhava DigBala 三盘偏差诊断与修正
+- **Status:** complete
+- Actions taken:
+  - 逐宫复现 case2/case3/case9 的 13 个 DigBala 差异，最大达到 `60 virupa`。
+  - 确认 PyJHora 固定使用 Sripati 宫中点，与当前 JHora 30° 等宫配置冲突。
+  - 先移除 3 个正式及 3 个重复开发 `xfail`，得到 6 个预期真实失败。
+  - 改用已验收 Lagna 构造十二个等宫中点，保留 JHora 人/水/兽/虫方向分类；十盘 `120/120` 精确一致。
+  - README 已同步；正式结果为 `167 passed, 34 xfailed`，全量为 `405 passed, 34 xfailed`。
+  - 编译和差异检查通过，无意外失败或跳过。
+
+### Phase 40: Bhava DrigBala 宫制证据与修正
+- **Status:** complete
+- Actions taken:
+  - 比较 Sripati 与等宫中点，确认仅改宫制虽将总体 MAE 从 `7.432` 降至 `6.003 virupa`，仍不足以跨十盘成立。
+  - 枚举 Moon/Mercury 吉凶组合，确认 JHora 使用 Mercury 固定吉、Moon 在 `90°–270°` 月相区间为吉的统一规则。
+  - 新增独立正式 DrigBala 测试，旧实现得到 `8 failed, 2 passed` 的预期失败基线。
+  - 改用等宫中点和上述吉凶规则，十盘 `120/120` 全部合格，最大差 `0.02 virupa`。
+  - 完整 Bhava 剩余误差现几乎完全来自 Lord’s Bala；十盘排序仍不一致，继续保留 10 个严格 `xfail`。
+  - README 已同步；正式结果为 `177 passed, 34 xfailed`，全量为 `415 passed, 34 xfailed`；编译和差异检查通过。
+
+### Phase 41: Lord’s Bala / Shadbala 配置与汇总修正
+- **Status:** complete
+- Actions taken:
+  - 从十盘直接 Shadbala 总表建立七曜目标，不再依赖十二宫重复值。
+  - 先加入失败回归，再让 Sthana Bala 使用 JHora 配置的 Sapta Varga 方法；case1 七曜位置强度与直接分盘重建值一致。
+  - 依据 JHora 汇总分支，Sun/Moon Cheshta 不计总分，Yuddha 固定为零；对应边界均已测试。
+  - 统一 Paksha、行星 Drig 与已验收 Bhava Drig 的吉凶规则：Mercury 恒吉，Moon 在 `90°–270°` 为吉。
+  - 十盘 Lord’s/总分最大差降至 `1.8490 Rupa`，MAE 降至约 `0.456 Rupa`；排序仍为 `0/10`，10 个严格 `xfail` 保留。
+  - 中英文 README 已同步；正式结果为 `177 passed, 34 xfailed`，全量为 `422 passed, 34 xfailed`；编译和差异检查通过。
+
+### Phase 42: Shadbala Hora 与 Mercury 动态吉凶
+- **Status:** complete
+- Actions taken:
+  - 从 JHora 静态流程还原 Sunday–Saturday 的 Hora 起始索引和日出后逐小时推进规则。
+  - 将案例标题的 `Hora Lord` 作为独立直接参考，case1–10 全部一致。
+  - 还原 Mercury 的合相、对冲及三颗外行星特殊相位加权规则，并加入孤立、吉合、凶合和平分边界测试。
+  - 十盘 Lord’s/总分最大差降至 `0.6672/0.6668 Rupa`，MAE 约 `0.1268 Rupa`，排序提升到 `4/10`；10 个完整 Bhava 严格 `xfail` 仍保留。
+  - 正式结果为 `177 passed, 34 xfailed`，全量为 `436 passed, 34 xfailed`；编译和差异检查通过。
+  - 继续静态还原 Moola Trikona 精确区间、Ayana 分段表、Rahu/Ketu 对 Mercury 的影响，以及配置 D3 驱动的 Drekkana Bala。
+  - 十盘 Shadbala 七曜总分最大差降至 `0.75 virupa`；Lord’s/Bhava 总分最大差降至 `0.0125/0.0127 Rupa`，数值全部合格，排序由 `4/10` 提升至 `9/10`。
+  - 移除 9 个已通过的完整 Bhava 严格标记；仅 case8 的近距离排序互换继续保留。
+  - 最新正式结果为 `186 passed, 25 xfailed`，全量为 `452 passed, 25 xfailed`；无意外失败或跳过。
+  - 编译检查与 Git 差异检查通过；中英文 README 已同步最新实测值。
+
+### Phase 43: Bhava 排序与扩展 Dasha 全阶段对齐
+- **Status:** complete
+- Actions taken:
+  - 依据 JHora 静态计算路径，将 Cheshta Bala 的平均行星位置改为 1900 纪元线性推进；十盘 Shadbala 最大差降至 `0.26 virupa`。
+  - Lord’s/Bhava 总分最大差均降至 `0.0044 Rupa`，十盘五列数值与排序 `10/10` 全部通过。
+  - 重建 Lagna Kendradi 与 Niryana Shoola 的主周期顺序、子周期方向、年数和恒星太阳日期轴。
+  - 修正 Aquarius 的 Saturn/Rahu 共同守护星，以及 Drig/Shoola 强弱比较中的动态奇偶规则。
+  - 六类扩展 Dasha 的 `60/60` 个盘×系统组合全部逐行通过，原 24 个严格 `xfail` 已清零。
+  - 正式验收为 `211 passed`，全量为 `484 passed`；无失败、xfail 或跳过，中英文 README 已同步。
+
+### Phase 44: Arudha 正式验收与配置接入
+- **Status:** complete
+- Actions taken:
+  - 盘点 case1–10 的 AL、A2–A11、UL，共取得 120 个独立参考值；旧实现为 `103/120` 合格，17 个离群。
+  - 先用正式测试复现旧失败，再将例外判断改为 Lagna 起算的 30° 等宫宫中点，并按盘面动态比较 Scorpio/Aquarius 共同守护星。
+  - 节点经度决胜遵循 `HousesFromNodesReversed=1`；新增 3 项无案例依赖的规则测试。
+  - 新增配置转发回归，确认旧入口未传配置时先失败；接入 `NodesInArudhas` 与 `HousesFromNodesReversed` 后通过。
+  - 正式测试同时检查 `5′` 上界与星座一致，阈值集中定义在文件顶部。
+  - 实测 120/120 全部合格且全部进入更优 `1′` 目标；最大误差 `0.015439′`，平均 `0.000612′`。
+  - MC/12 宫头因没有独立 JHora 打印数值，继续保持未正式验收。
+  - 正式验收为 `221 passed`，全量为 `501 passed`；无失败、xfail 或跳过。
+
+### Phase 45: README 单表与验收标准精简
+- **Status:** complete
+- Actions taken:
+  - 将中英文 README 的基线指标与扩展指标合并为单一 22 项实测表，删除重复的独立 SL、PP 行。
+  - 删除 MC/12 宫头的指标行和未验收说明；保留 README API 区域的 `mc` / `cusps` 字段说明。
+  - 从验收标准的连续数值示例、Lagna 章节、最终汇总表和优先级中删除 MC/宫头验收要求。
+  - 保留宫位系统和宫位参考点配置一致性要求，避免影响 Bhava/Arudha 的配置约束。
+  - 在三份文档中统一标注 `Calculation Options as recommended by author`，具体配置仍以 `config/jhora.ini` 为准。
+  - 文档检查确认两份指标表均为 22 行、4 列且状态全部合格；旧双表标题和 MC/宫头验收语境无残留。
+  - 全量测试重新运行：`501 passed`；`git diff --check` 通过。

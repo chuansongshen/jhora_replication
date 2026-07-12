@@ -32,7 +32,7 @@
 - 新建：`scripts/install_ephemeris.py`
 - 修改：`jhora_replication/engine.py`
 - 修改：`.gitignore`
-- 新建：`配置/ephe/README.md`
+- 新建：`ephe/README.md`
 - 测试：`jhora_replication/tests/test_ephemeris.py`
 
 1. 先测试数据目录优先级、缺文件错误、后端回退检测、全局 Delta-T 状态恢复。
@@ -55,7 +55,7 @@
 3. 禁止任何按样本名或输出值反向校正的逻辑。
 4. 复验所有分类边界，确保数值修复不会造成离散类别回归。
 
-验证：`JHORA_EPHE_PATH=配置/ephe python -m pytest jhora_replication/tests/test_formal_acceptance.py -k 'position or category' -q`
+验证：`JHORA_EPHE_PATH=ephe python -m pytest jhora_replication/tests/test_formal_acceptance.py -k 'position or category' -q`
 
 ## 任务 4：重建 Shadbala 与 Bhava DrigBala
 
@@ -130,4 +130,3 @@
 - `python -m pytest jhora_replication/tests -q`
 - `python -m flake8 jhora_replication`
 - `python -m mypy jhora_replication`
-

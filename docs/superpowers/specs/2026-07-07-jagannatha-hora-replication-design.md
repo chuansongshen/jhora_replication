@@ -23,7 +23,7 @@
 | P6 | Amsa Bala / Vaishesikamsa | 多项细化规则（Combustion、Defeat、Sayanadi、特殊组合等） | 两库均未提供细粒度开关 | 在 `calculate_amsa_bala` 中加入对应布尔参数，依据 `jhora.ini` 控制。 |
 | P7 | Dasa 系统 | `SudasaADOption=4`、`ShoolaDasaAntardasaStart=1`、`DrigdasaOfParasara=1`、`YearDefinition=3`、`YearLength=365.242190` 等 | VedicAstroEngineLite 与 PyJHora 均缺少这些开关 | 在 `dashas` 模块中加入 `year_length`、`year_definition` 参数，并实现上述开关的逻辑。 |
 | P8 | Tajaka / 计时 | 精确 Solar motion、sidereal solar year 常数、Tithi Pravesha 采用 solar months、Lifecycle=144 yr | 两库使用默认（Mean）Solar motion | 实现 `exact` 太阳运动公式（参考 JHora 源码），并在 `tajik_yogas` 中加入 `sidereal_year=365.256364` 参数。 |
-| P9 | PDF / UI 资产 | JHora 风格的 PDF（表格、图标、章节标题）以及 “Copy basic/complete calculations” 按钮 | VedicAstroEngineLite 有 `generate_pdf_report`（通用），PyJHora 无 UI | 在 `reports.py` 中创建 `generate_jhora_pdf(data, cfg, assets_path)` 使用 ReportLab，插入 `配置/*.png`；在 GUI（Qt/Tk）层添加复制按钮。 |
+| P9 | PDF / UI 资产 | JHora 风格的 PDF（表格、图标、章节标题）以及 “Copy basic/complete calculations” 按钮 | VedicAstroEngineLite 有 `generate_pdf_report`（通用），PyJHora 无 UI | 在 `reports.py` 中创建 `generate_jhora_pdf(data, cfg, assets_path)` 使用 ReportLab，并由独立资产目录提供图片；当前仓库不再保留配置截图。 |
 | P10 | 配置映射 | `jhora.ini` 中所有键值的枚举映射 | 仅散落在文档中 | 新建 `jhora_config.py`，读取 `jhora.ini`，返回统一的 Python `dict`/`Enum`，两套实现统一调用。 |
 
 ---

@@ -3,14 +3,14 @@
 ## Requirements
 - 用户提供的 `zhao.txt` 是 JHora 的 `Edit > Copy basic calculations` 和 `Edit > Copy complete calculations` 复制内容。
 - 用户提供的 `zhao.pdf` 是 JHora 通过 `File > Print` 并选择 Microsoft Print to PDF 导出的内容。
-- `配置/` 目录包含 JHora 截图、配置信息和配置文件。
+- 早期配置资产包含 JHora 截图和说明；当前仓库已清理这些资产，仅保留 `config/jhora.ini`。
 - 目标是基于 `https://github.com/pandaypr/VedicAstroEngineLite` 与 `https://github.com/naturalstupid/PyJHora` 复刻 Jagannatha Hora。
 - 当前任务不是开始实现，而是分析复刻还缺哪些信息，并尽可能通过本地应用补采，最终写入文档。
 
 ## Research Findings
-- 本地目录包含核心输入文件：`zhao.txt` 约 57KB，`zhao.pdf` 11 页、约 149KB，`配置/` 下有 19 张 PNG、`jhora.ini` 和 `配置总结.md`。
+- 早期本地目录曾包含 19 张配置截图和配置说明；当前仓库只保留 `config/jhora.ini`。
 - `zhao.txt` 与 `zhao.pdf` 对应同一张命盘：1987-02-16 02:10:00，UTC+8，Mengyin, China，经纬度 117E55、35N42，海拔 0m。
-- `配置总结.md` 中的出生资料截图是另一组数据：1988-05-23 16:30:00，Qingdao Shi, China。由此可见，当前配置截图与 `zhao.txt`/`zhao.pdf` 不是同一张盘，后续复刻验收需要明确哪些配置适用于哪个样本。
+- 已移除的配置说明中曾记录另一组出生资料：1988-05-23 16:30:00，Qingdao Shi, China。该历史记录说明配置截图与 `zhao.txt`/`zhao.pdf` 并非同一张盘。
 - `zhao.txt` 包含两段输出：前半为 basic calculation，主要含 Natal Chart、Rasi/Navamsa ASCII chart 和 Vimsottari Dasa；后半从第二个 `Natal Chart` 开始为 complete calculation，增加 Chara karaka、Ashtakavarga、Shadbala、Vaiseshikamsa、Vimsopaka、Avastha、大量分盘 ASCII chart、多种 Dasa。
 - `zhao.pdf` 可抽取文本，页数 11 页。第 1 页含出生资料、主体经度表、Rasi/Navamsa 图和 Vimsottari；第 2 页含 Ashtakavarga、Bhava Bala、Shadbala、Avastha；第 3 至 8 页主要是多种 Dasa；第 9 至 11 页主要是分盘图。
 - 2026-07-08 当前代码一致性验证：`vedic_astro_engine_lite` 和 `pyjhora` 在当前环境不可导入，`jhora` 包可导入但当前代码没有使用。
@@ -139,7 +139,7 @@
 ## Resources
 - 本地文本样本：`C:\Users\zhaowentao\Documents\Jagannatha Hora\zhao.txt`
 - 本地 PDF 样本：`C:\Users\zhaowentao\Documents\Jagannatha Hora\zhao.pdf`
-- 本地配置目录：`C:\Users\zhaowentao\Documents\Jagannatha Hora\配置`
+- 本地配置目录：`C:\Users\zhaowentao\Documents\Jagannatha Hora\config`
 - VedicAstroEngineLite：`https://github.com/pandaypr/VedicAstroEngineLite`
 - PyJHora：`https://github.com/naturalstupid/PyJHora`
 
@@ -170,7 +170,7 @@
 - 唯一例外是 `2.txt`：Moon 仍差 2.548″，而同一份导出的普通行星误差仅 0.171″；`cases/2_1.txt` 与 PDF 抽取文本的输入和星位完全一致，排除文本抽取损坏。
 - `2.txt` 日期为 2022-02-07，可能受到旧 JHora/Swiss Ephemeris 与当前版本在当年 Delta-T 估算差异影响；需要用带符号误差和 Delta-T 敏感性试验验证，不能做样本专用补偿。
 - 七份样本中只有 `2.txt` 位于 2022 年；其余年份为 1967–2007。Moon 异常与“旧版在未来年份采用预测 Delta-T、当前版采用更新观测值”的时间分布高度一致。
-- `配置/jhora.ini` 没有 Delta-T 或 JPL 文件选择项，只有节点模式和 Ayanamsa 偏移；因此若版本假设成立，需要在星历兼容层显式处理，而非从 ini 读取不存在的开关。
+- `config/jhora.ini` 没有 Delta-T 或 JPL 文件选择项，只有节点模式和 Ayanamsa 偏移；因此若版本假设成立，需要在星历兼容层显式处理，而非从 ini 读取不存在的开关。
 - Delta-T 敏感性试验给出确定结果：当前 2022-02-07 默认值为 69.2835 秒，增加约 5.0 秒后 Moon 误差由 -2.548″ 变成 -0.002″，同时节点仍仅差 0.054″。这证明残余 Moon 偏差就是 Delta-T 版本差异，而非经度公式或输入时间错误。
 - Swiss 2.10 暴露多种 Delta-T 模型常量，但 Python 绑定没有公开模型切换函数；官方文档说明直到 2.05.01 之前采用另一套年鉴数据，符合 JHora 8.0 所带 2.02.01 与当前 2.10.03 的版本差异。
 - 当前官方 2022 年星历表明确给出 Delta-T 69.29 秒，与本机 69.2835 秒一致；要复刻旧 JHora 必须有可说明来源的 2.02 兼容值/算法，不能永久写死“+5 秒”。
@@ -207,7 +207,7 @@
 - 该引擎使用 Skyfield DE421，且 `load_ephemeris()` 在本地找不到 `de421.bsp` 时会自动联网下载；在接入前必须先确认本地资产并禁止库调用时出现隐式网络副作用。
 - 本机没有缓存 `de421.bsp`。进一步审查 `vedic_astro_engine` 的 Shadbala 源码后发现它是简化实现：Sthana 省略 Ojhayugma/Drekkana 等，Kala 只取少数分项，Drig 只识别约 180° 相位，Cheshta 使用近似速度公式；不具备达到 JHora 0.02 Rupa 级精度的基础，因此不下载 DE421，也不接入该实现。
 - 当前错误的 Vedic 适配器应在后续改成“正确导入后明确声明能力不足/不参与权威指标”，或直接移除静默探测；不能因为包装作安装成功就让低精度结果覆盖 PyJHora。
-- 当前 `dasa_ext.py` 直接固定 `MEAN_SIDEREAL_YEAR`，完全未读取 `配置/jhora.ini` 的 YearDefinition/YearLength；而 JHora 标准要求精确日期，年长口径错会随阶段累计，是多类 Dasha 日期大幅漂移的确定根因。
+- 当前 `dasa_ext.py` 直接固定 `MEAN_SIDEREAL_YEAR`，完全未读取 `config/jhora.ini` 的 YearDefinition/YearLength；而 JHora 标准要求精确日期，年长口径错会随阶段累计，是多类 Dasha 日期大幅漂移的确定根因。
 - Kendradi 与 Drigdasa 当前实现以“保留时间轴、启发式重贴标签”对齐；这会制造标签与真实时长/边界不对应的数据，无法满足“全阶段顺序和日期必须精确”的验收要求，应删除启发式并使用正确公开参数/算法。
 - Shoola/Niryana 的 house/seed 直接以样本首段经验固定，Yogini/Tribhagi 也没有 JHora 版本边界处理；现有实现属于探索性原型，不是可验收算法。
 - 相邻项目的三个 JHora 8 日期修正函数也只是按首主期类型和行号加减 1/3 天的局部规则，且仅处理首段，不足以解释当前全阶段 460–29225 天误差；不能直接复制为正式修复。
@@ -215,13 +215,13 @@
 - 新的严格基础测试首次运行得到 5 个预期失败；接入星历路径和 JHora 8 Delta-T 后，七份样本的全部连续星位与离散分类已经通过，只剩元数据未从 `pyjhora` 槽同步到 `vedic` 槽。
 - 元数据同步后，设置临时数据目录时正式基础验收为 22/22 通过。无数据目录的全量回归为 204 通过、6 跳过、4 失败；四项均是正式测试正确拒绝 Moshier/缺少路径，原有测试没有新增失败。
 - 当前官方 DE441 两文件的固定校验值为：`sepl_18.se1` 484,061 字节 / SHA-256 `ca1393ce...99a66`，`semo_18.se1` 1,304,771 字节 / SHA-256 `1ca07bd6...a4f7`。安装脚本应同时校验长度和完整哈希。
-- 星历安装器现已实现离线/联网两种来源、长度与 SHA-256 双校验、临时文件原子替换和明确错误日志；二进制写入被忽略的 `配置/ephe`，仓库只保留说明。
+- 星历安装器现已实现离线/联网两种来源、长度与 SHA-256 双校验、临时文件原子替换和明确错误日志；二进制写入被忽略的 `ephe/`，仓库只保留说明。
 - 正式标准正文与最终汇总仍有两处内部冲突：普通行星正文 20″、汇总 10″；两位 Rupa 正文 0.02、汇总 0.01。本轮继续以更具体的正文 4.1/6.2 为权威，不擅自修改用户标准。
 - Bhava/Dasha 严格基线按预期 21/21 全部失败。三份 Bhava 排序均不同；六类 Dasha 均存在全阶段日期或顺序问题。
 - Kendradi 与 Drig 当前各返回 288 行，而 JHora 每份参考为 144 行，原因是 PyJHora 输出两个循环、JHora 报告只输出一个完整循环；正式输出需要按参考范围保留首个 12×12 循环。
 - Tribhagi 的 `Ven`/`Ve`、`Moon`/`Mo` 等属于同一行星的显示缩写差异，正式测试应先规范到统一行星标识再判断顺序，避免把格式差异误报成算法错误。
 - Shoola 在首循环名称大体一致，但多行日期呈规律性的 1–3 天偏差，符合当前错误使用平均恒星年而配置要求平均回归年的根因；第二主期起还出现 antara 规则差异。
-- `配置/jhora.ini` 用 `YearDefinition=索引 值`、`YearLength=索引 值` 的重复键格式保存 75 组设置；当前通用配置解析器只保留最后一行字符串（如 `"74 365.242190"`），没有结构化暴露这些关键 Dasha 配置。
+- `config/jhora.ini` 用 `YearDefinition=索引 值`、`YearLength=索引 值` 的重复键格式保存 75 组设置；当前通用配置解析器只保留最后一行字符串（如 `"74 365.242190"`），没有结构化暴露这些关键 Dasha 配置。
 - 所有 0–74 年长定义在当前 ini 中均为 `3`，长度均为 `365.242190` 天；PyJHora 枚举值 3 正是 `MEAN_TROPICAL_YEAR`。现实现固定值 1 `MEAN_SIDEREAL_YEAR` 是无歧义的配置映射错误。
 - PyJHora 官方 README 明确承认：其更新后的 Shadbala 匹配 VP Jain/BV Raman 示例，但“不匹配 JHora”，并称不知道 JHora 所用算法。这与本地 1,152 组参数扫描结论一致，说明仅升级/调参 PyJHora 无法完成 Bhava 验收。
 - 网络检索未发现 JHora 8 可用源代码；作者早期公告也明确当时源码未公开。其他开源库（如 jyotishganit）声称实现传统 Shadbala，但没有 JHora 8 黄金兼容证据，不能未经本地三样本验证就替换。
@@ -233,7 +233,7 @@
 - 权重修复后的严格结果为 3 个样例仅日期失败，阶段标签、顺序、行数均已精确；日期残差通常 1–4 天，说明还需保留主期起始时刻并还原 JHora 的年长/边界换日规则。
 - Maitreya8 是仍维护的 GPL 开源 Vedic astrology 实现，仓库包含 `Dasa.cpp`、`GenericDasa.cpp` 与 `ShadBala.cpp`，理论上可作为独立算法候选；但当前环境不允许下载源码，不能在未实测当前三份黄金样例前接入或宣称兼容。
 - 三份样例联合拟合表明，当前 PyJHora 方面函数若用 Swiss Bhava Madhya，木星/水星/金星贡献系数接近 +1，太阳/火星/土星接近 -1；这支持基本吉凶方向，但 7–31 virupa 的结构残差说明宫中点或方面函数仍有差异，不应写入经验缩放系数。
-- `配置/jhora.ini` 明确设置 `HouseTypeWanted=1`、`HouseCuspsInMiddle=1`、`BhavaChartRef=2`。当前 Drig 实现却只在 PyJHora 的 Swiss KP 与 Sripati两种中点间试选，尚未证明与 JHora 的 HouseType 1 映射一致。
+- `config/jhora.ini` 明确设置 `HouseTypeWanted=1`、`HouseCuspsInMiddle=1`、`BhavaChartRef=2`。当前 Drig 实现却只在 PyJHora 的 Swiss KP 与 Sripati两种中点间试选，尚未证明与 JHora 的 HouseType 1 映射一致。
 - Dasha 日期的统一根因已经实证：JHora 的一年尺度由恒星太阳前进 360°定义。`2.txt` 的一年 Kendradi 主期 12 个子期日期对应恒星太阳每前进 30°；同一换算不加样例条件即可让三份 Yogini 的 576 行全部精确。
 - PyJHora Tribhagi 在每 81 行后把日期起点重置到第一循环；名称、时长本身正确。以首行起点和每行时长连续累加后，三份 243 行表全部精确。
 - Shoola 的剩余标签差异来自 JHora 对天蝎/水瓶共主的处理：Ketu 自居天蝎、Rahu 自居水瓶时，该节点所在宫优先于对宫；其他平局继续按宫主推进度。该规则跨 `2.txt` 与 `dai1.txt` 同时成立。
@@ -291,7 +291,7 @@
 
 # 2026-07-11 Bhava Bala 参考配置有效性复核
 
-- 正式分盘测试已确认 `2.txt`/`3.txt`/`dai1.txt` 的 D3 和 D7 方法与当前 `配置/jhora.ini` 不同；这三份正是全部 Bhava Bala PDF 参考。
+- 正式分盘测试已确认 `2.txt`/`3.txt`/`dai1.txt` 的 D3 和 D7 方法与当前 `config/jhora.ini` 不同；这三份正是全部 Bhava Bala PDF 参考。
 - Lord's Bala 使用 Shadbala，其中 Saptavargaja 明确依赖 D1/D2/D3/D7/D9/D12/D30。因此 D3/D7 不同会直接改变 Lord's Bala、Bhava 总值和 12 宫排序。
 - 验收标准第 2.2 节要求此类案例标记为“参考无效”，不得通过放宽误差或继续拟合来吸收配置差异。旧正式测试在分盘项排除这些参考，却在 Bhava 项将它们计为失败，口径自相矛盾。
 - 现保留 DigBala 完全一致、Drig/Lord/总值观测差异作开发诊断，但不作正式合格或失败证据。
@@ -331,3 +331,87 @@
 - 新增 `vedic["calculation_config"]`，显式返回实际岁差数值、真/平节点、宫制编号与名称、宫位参考点是否在宫中、Parasara 相位开关以及年长源配置。
 - 宫制值同时兼容通用配置解析器的整数和 JHora 专用解析器的 Enum；未知编号会记录警告并显示 `UNKNOWN_n`。
 - 全量测试为 `281 passed, 18 skipped, 3 xfailed`，无真实失败。
+
+# 2026-07-12 提交后评审根因
+
+- 当前十份参考与 INI 被声明为配置一致，但完整 Bhava 与扩展 Dasha 通过空严格名单全部 `skip`；强制运行后 Bhava 有 7 个失败，扩展 Dasha 至少有 20 个离散失败，因此应表达为已知失败而非未验收。
+- Varnada 对 `50°–70°` 偏差直接 `continue`，实际掩盖 case2 与 case9 约 `60°` 的错误。
+- 抽取脚本默认在 `cases/` 生成 `caseN_metrics_extract.txt`，而 `case*.txt` 通配会把侧写文件误认为完整案例。
+- `test_replication.py` 删除了非整数时区和配置标志回归；现有十份案例时区均为整数，无法替代该覆盖。
+- README 顶部声明十份案例，但多项统计仍沿用七份案例的数量与误差，需要重新计算。
+
+# 2026-07-12 Varnada Lagna 根因
+
+- `charts.varnada_lagna(..., varnada_method=1)` 内部再次调用 PyJHora 自带 `drik.hora_lagna`；该路径没有采用工程中已经按 JHora 配置修正的连续 Hora Lagna。
+- case2 中 PyJHora Hora 落 Pisces、JHora/当前工程落 Aries；case9 中分别落 Aquarius、Capricorn。其余八盘两条路径的星座一致。
+- 将已经通过正式验收的 `planet_longitudes["Hora Lagna"]` 代入 BV Raman 的同一计数规则，case2 得 Taurus、case9 得 Cancer，与 JHora 参考一致；其余八盘结果不变。
+- 因此应修正 Varnada 的输入来源，而不是加入 case2/case9 偏移或切换整套 Varnada 方法。
+
+# 2026-07-12 Bhava DigBala 根因
+
+- `compute_bhava_bala` 当前直接调用 PyJHora `_bhava_dig_bala`；该函数无视项目配置，固定用 `bhaava_madhya(..., bhava_method=2)` 的 Sripati 宫中点。
+- 当前 `HouseTypeWanted=1` 已由 JHora 8 静态菜单证据确认是 30° 等宫制；实际宫位参考点应为 `Lagna + n×30°`。
+- case3 与 case4 同为 Virgo Lagna，但度数不同：Sripati 路径令 case3 八宫跨入错误的人/兽/水/虫分类，等宫路径则与 JHora 参考完全一致。
+- 用当前已验收 Lagna 构造十二个等宫中点，并沿用原方向强度分类，十盘 120 个 DigBala 整数全部精确一致；无需样本偏移或放宽阈值。
+
+# 2026-07-12 Bhava DrigBala 根因
+
+- 当前 `_compute_drigbala` 同样固定使用 Sripati 宫中点；改成等宫中点后总体 MAE 从 `7.432` 降至 `6.003 virupa`，但只有四盘接近精确，说明还有独立的吉凶分类差异。
+- 枚举 Moon/Mercury 的四种吉凶组合后，十盘参考呈现唯一统一规则：Mercury 始终为吉星；Moon 仅在日月相位角 `90°–270°` 内为吉星，其余为凶星。
+- 该规则对应传统“明月从上弦至下弦为吉”的边界。十盘分别覆盖边界内外，未使用样本名称或个案偏移。
+- 结合等宫中点与上述吉凶规则，十盘 120 个 DrigBala 最大差 `0.02 virupa`，全部远低于 `0.03 Rupa` 正式上界。
+
+# 2026-07-12 Shadbala 配置与汇总根因
+
+- 十份案例均直接打印七曜 Shadbala 总分；Lord’s Bala 只是按宫主复用该总分，因此后续诊断改用行星总表，不再从十二宫重复值间接猜测。
+- Sthana Bala 的 Sapta Varga 必须使用当前配置的 D2/D3/D7/D9/D12/D30 变体。旧实现调用 PyJHora 默认分盘；用案例直接导出的七类分盘重建后，case1 七曜目标为 `141.04/157.55/192.56/153.45/206.12/185.61/194.51` virupa。
+- JHora 汇总只把 Mars 至 Saturn 的 Cheshta Bala 计入 Shadbala；Sun/Moon 的相应值仅参与 Ishta/Kashta。旧实现把 Moon 重复加入总分。
+- JHora 8 当前 Yuddha Bala 汇总固定为零；PyJHora 会在近距离行星上产生正负增量，现已从 Kala Bala 和总分中移除。
+- Paksha 与行星 Drig 使用和 Bhava Drig 相同的吉凶规则：Mercury 恒吉，Moon 仅在日月相位 `90°–270°` 为吉。该规则显著收敛 case4/case6/case8 等两套分类分歧样本。
+- 以上修正均有失败回归或静态汇总证据，没有使用案例编号或固定偏移。Lord’s/总分最大差由 `2.6733/2.6735` 降至 `1.8490/1.8490 Rupa`，MAE 约由 `0.578` 降至 `0.456 Rupa`；十盘排序仍未通过，下一阶段继续诊断 Kala 主星与行星 Drig。
+
+# 2026-07-12 Shadbala Hora 与 Mercury 动态吉凶
+
+- JHora Hora Bala 不是 PyJHora 的 `weekday + 1` 索引。静态流程先把 Sunday–Saturday 映射到 Chaldean Hora 序列的 `3/6/2/5/1/4/0` 起点，再按日出后的完整小时推进。
+- 案例标题直接打印 `Hora Lord`；新公式在 case1–10 上 `10/10` 完全一致，覆盖日出后白天、日落后和午夜后出生时间。
+- 行星 Shadbala 的 Mercury 不沿用 Bhava Drig 的“恒吉”简化。JHora 会统计水星 ±15° 合相、180°±15° 对冲，并对 Mars/Jupiter/Saturn 的两个特殊相位按 `0.75` 权重计分；孤立或净正为吉，有影响且净分不大于零为凶。
+- Moon 仍按日月有向相位 `90°–270°` 判吉。将该动态分类同时用于 Paksha 与行星 Drig 后，多个约 15 virupa 的系统残差消失。
+- 本阶段修正后，十盘 Lord’s/总分最大差降至 `0.6672/0.6668 Rupa`，MAE 均约 `0.1268 Rupa`，宫位排序由 `0/10` 提升至 `4/10`；尚未达到 `0.03 Rupa` 正式线。
+
+# 2026-07-12 Shadbala 精确分盘与 Ayana 规则
+
+- JHora 的 Moola Trikona 只在七曜各自的精确黄经区间记 45 virupa；PyJHora 错把整个对应星座记为满分。新实现按 Sun `120°–140°`、Moon `34°–50°`、Mars `0°–12°`、Mercury `166°–170°`、Jupiter `240°–250°`、Venus `180°–195°`、Saturn `300°–320°` 判断。
+- JHora Ayana Bala 不直接使用 Swiss Ephemeris 的行星赤纬，而是把恒星黄经固定加 `23°`，再按每 `15°` 的传统赤纬角分表线性插值。该差异解释并消除了 case7 太阳约 `40 virupa` 的系统偏差。
+- Mercury 吉凶分类还会统计 Rahu/Ketu 的 ±15° 合相和 180°±15° 对冲；节点按凶星计分，但节点本身不参与行星 DrigBala 汇总。补齐后 case1/case9/case10 的分类与静态流程一致。
+- JHora Drekkana Bala 使用当前配置的 D3 落座与 D1 的性别偏移比较；PyJHora 只按 D1 经度所在的 10°区间判断，忽略 `D3Preference`。在当前 D3 方法 5 下，这正是剩余大量 ±15 virupa 偏差的来源。
+- 修正均来自 JHora 8 静态流程和十盘交叉验证，没有按案例写偏移。七曜 Shadbala 总分最大差降至 `0.75 virupa`；Lord’s/Bhava 总分最大差为 `0.0125/0.0127 Rupa`，全部数值进入 `0.03 Rupa` 正式线，完整排序 `9/10` 一致。
+- 仅 case8 的第 3/9 宫排序仍互换：参考总分只差 `0.32 virupa`，当前 Mars 总分尚低 `0.75 virupa`。缺少可跨样本证明的 Cheshta 细分规则，因此保留 1 个严格 `xfail`，不做个案补偿。
+
+# 2026-07-12 Cheshta 与扩展 Dasha 最终根因
+
+- JHora 的 Cheshta Bala 静态路径使用 1900 纪元平均位置和线性平均速度，不使用 PyJHora 的分段纪元表。切换后 case8 Mars 残差消失，Shadbala 七曜总分最大差降至 `0.26 virupa`。
+- 十盘 Lord’s/Bhava 总分最大差均为 `0.0044 Rupa`，五列数值和宫位排序 `10/10` 全部达到正式标准。
+- Lagna Kendradi 的主周期按较强 Lagna/七宫、Kendra/Panapara/Apoklima 顺序推进；子周期方向由子期起点奇偶、Saturn/Ketu 所在较强宫和全局起宫共同决定。
+- Niryana Shoola 从二宫/八宫较强者起算，主周期按奇偶与 Saturn/Ketu 例外顺逆推进，持续年数按活动/固定/双体宫分别为 7/8/9 年。
+- Narayana 年数中 Mercury/Virgo 的擢升只在宫主不自居时加一年；Rahu/Ketu 只采用 Taurus/Scorpio 轴上的尊贵加减。
+- Drig/Shoola 的最后四组偏差来自两处错误：Ketu 自居 Scorpio 不应无条件压过对宫，以及 Aquarius 必须用动态 Saturn/Rahu 宫主参与奇偶强弱比较。
+- 修正后六类扩展 Dasha 的 `60/60` 个盘×系统组合全部逐行通过，正式验收与全量测试均无 xfail。
+
+# 2026-07-12 Arudha 正式验收根因
+
+- 十份案例完整提供 AL、A2–A11、UL 共 120 个独立 JHora 参考值；旧实现有 17 个值超过 `5′`，最大偏差约 `10730.57′`。
+- 第一条统一根因是例外规则按黄道星座判断本宫/对宫。当前配置为以 Lagna 起算的 30° 等宫宫中点，例外也必须在该坐标系判断。
+- 第二条统一根因是 Scorpio/Aquarius 共同守护星不能固定选择。比较进入经度决胜时，`HousesFromNodesReversed=1` 要把节点星座内推进度按 `30° - 度数` 处理。
+- 修正后 120 个值全部满足正式 `5′` 上界，也全部达到更优 `1′` 目标；最大误差 `0.015439′`（约 `0.926″`），平均误差 `0.000612′`（约 `0.0367″`），星座全部一致。
+- `NodesInArudhas` 与 `HousesFromNodesReversed` 已从实际 INI 传入辅助标记计算；缺少键时保持原有默认 `True` 行为。
+- MC 与 12 宫头虽已输出，但十份 JHora 文本没有独立打印数值，不能用工程自身推导值代替参考，因此继续标记为未正式验收。
+
+# 2026-07-12 README 单表与验收范围调整
+
+- 用户决定没有独立 JHora 数值参考的 MC/12 宫头不再作为验收指标，因此 README 指标表和验收标准均删除该项目。
+- 工程仍会输出 `mc` / `cusps`，所以 README 的 API 字段说明保留；删除的是验收结论，不是功能。
+- 原 README 的基线表和本轮表合并为一张 22 项实测表。SL 已包含在 Varnada/Sree/Indu Lagna，PP 已包含在 Pranapada，不再重复列行。
+- 当前排盘基准明确标注为 `Calculation Options as recommended by author`；具体可复现设置继续以 `config/jhora.ini` 为准。
+- 验收标准仍保留宫位系统和宫位参考点配置一致性要求，因为 Bhava、Arudha 等计算依赖这些配置。
+- 合并后的中英文实测表均为 22 行、4 列；指标顺序和状态检查一致，旧双表标题与 MC/宫头验收语境已清除。
+- 文档变更后重新运行全量测试，结果为 `501 passed`，说明本轮只改变文档组织和验收范围表述，没有影响代码行为。

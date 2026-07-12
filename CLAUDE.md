@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目目标
 
-本仓库用 Python 复刻 Jagannatha Hora（JHora）8.0 的占星计算输出。验收基准是 `cases/` 下的本地 JHora 参考文本（`zhao.txt`、`2.txt`、`3.txt`、`dai1.txt`、`4.txt` 等），这些是从 JHora 的 `Edit > Copy calculations` 导出的真实命盘输出。工作方式是：以 PyJHora 为底层计算引擎，逐项对齐 JHora 文本中的星位、分盘、Dasa、Ashtakavarga 等数据，直到落入容差阈值。
+本仓库用 Python 复刻 Jagannatha Hora（JHora）8.0 的占星计算输出。验收基准是 `cases/case1.txt` … `cases/caseN.txt` 的本地 JHora 参考文本（从 JHora 的 `Edit > Copy calculations` 导出）。工作方式是：以 PyJHora 为底层计算引擎，逐项对齐 JHora 文本中的星位、分盘、Dasa、Ashtakavarga 等数据，直到落入容差阈值。
 
 ## 常用命令
 
@@ -24,7 +24,7 @@ python -m pytest jhora_replication/tests
 python -m pytest jhora_replication/tests/test_jhora_samples.py
 
 # 运行单个测试（含参数化样本）
-python -m pytest "jhora_replication/tests/test_jhora_samples.py::test_generate_chart_matches_jhora_sample_vimsottari[zhao.txt]"
+python -m pytest "jhora_replication/tests/test_jhora_samples.py::test_generate_chart_matches_jhora_sample_vimsottari[case1.txt]"
 
 # 打开 DEBUG 日志运行测试
 JHORA_LOG_LEVEL=DEBUG python -m pytest jhora_replication/tests
@@ -40,7 +40,7 @@ python -m mypy jhora_replication
 单一公开入口是 `jhora_replication.generate_chart(birth_data, config_path=None)`（见 `engine.py`）。数据流水线为：
 
 1. **校验输入** (`_validate_birth_data`)：`birth_data` 必须含 `date`、`time`、`timezone`、`lat`、`lon`；可选 `altitude`、`ayanamsa`、`true_nodes`。`timezone` 接受 IANA 字符串或数字小时偏移。
-2. **加载配置** (`config.load_config`)：读取 `配置/jhora.ini`，返回 `ConfigResult`（`bools`/`enums`/`numeric`/`strings` 四类字典）。默认路径为项目根的 `配置/jhora.ini`。
+2. **加载配置** (`config.load_config`)：读取 `config/jhora.ini`，返回 `ConfigResult`（`bools`/`enums`/`numeric`/`strings` 四类字典）。默认路径为项目根的 `config/jhora.ini`。
 3. **调用两套引擎**：
    - `_call_vedic_engine` 尝试导入 `vedic_astro_engine_lite`；当前环境通常没有此包，会返回空 dict。
    - `_call_pyjhora` 是核心，使用已安装的 `jhora` 包（PyJHora，导入名是 `jhora` 而非 `pyjhora`）计算全部占星数据。
@@ -78,6 +78,6 @@ python -m mypy jhora_replication
 
 ## 注意事项
 
-- 配置目录名是中文 `配置/`，`jhora.ini` 在其中。引用路径时保持该中文目录名。
-- `de421.bsp`（16MB 星历文件）是计算数据；`cases/` 下的 `*.pdf`、`*.txt` 是本地参考基准，已加入 `.gitignore`。
+- 默认配置位于 `config/jhora.ini`。
+- `de421.bsp`（16MB 星历文件）是计算数据；`cases/case数字.txt` 是随仓库提交的参考基准。当前 **case1–case10**（真交点，与 `config/jhora.ini` 对齐）；DigBala 十盘 120 个宫位值全部精确一致。
 - 日志级别通过环境变量 `JHORA_LOG_LEVEL` 调整；各模块配置独立 logger 并设 `propagate=False`，不污染 root logger。

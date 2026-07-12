@@ -178,7 +178,7 @@ def _align_drigdasa(
         if parent_name not in SIGN_INDEX:
             continue
         parent = SIGN_INDEX[parent_name]
-        seed = _jhora_stronger_opposite_sign(
+        seed = _jhora_stronger_sign_for_drig_shoola(
             parent,
             planet_positions,
             const_mod=const_mod,
@@ -208,26 +208,52 @@ def _align_drigdasa(
     return rows
 
 
-def _align_niryana_shoola(
+def _rebuild_niryana_shoola(
     rows: List[Dict[str, Any]],
     *,
+    origin_jd: float,
+    timezone: float,
     planet_positions: Sequence[Any],
     const_mod: Any,
     house_mod: Any,
     utils_mod: Any,
+    swe_mod: Any,
 ) -> List[Dict[str, Any]]:
-    """按 JHora 的较强对宫之宫主设置 Niryana Shoola 子期。"""
+    """按 JHora 的起宫、方向和恒星太阳时钟重建 Niryana Shoola。"""
     p_to_h = utils_mod.get_planet_house_dictionary_from_planet_positions(
         planet_positions
     )
-    ketu_in_own_scorpio = int(p_to_h[const_mod.KETU_ID]) == int(
-        const_mod.SCORPIO
+    asc = int(p_to_h[const_mod._ascendant_symbol])
+    second = (asc + 1) % 12
+    dasha_seed = int(
+        house_mod.stronger_rasi_from_planet_positions(
+            planet_positions,
+            second,
+            (second + 6) % 12,
+        )
     )
-    for group in _group_by_maha(rows):
-        parent_name = group[0]["maha"]
-        if parent_name not in SIGN_INDEX:
-            continue
-        parent = SIGN_INDEX[parent_name]
+    base_dasha_direction = 1 if dasha_seed in const_mod.odd_signs else -1
+    dasha_direction = base_dasha_direction
+    if int(p_to_h[const_mod.SATURN_ID]) == dasha_seed:
+        dasha_direction = 1
+    if int(p_to_h[const_mod.KETU_ID]) == dasha_seed:
+        dasha_direction *= -1
+
+    groups = _group_by_maha(rows)
+    major_progression = [
+        (dasha_seed + dasha_direction * index) % 12 for index in range(12)
+    ]
+    if len(groups) != len(major_progression):
+        logger.warning(
+            "Niryana Shoola 父周期数量异常: actual=%d expected=%d",
+            len(groups),
+            len(major_progression),
+        )
+
+    offset_years = 0.0
+    for group, parent in zip(groups, major_progression):
+        for row in group:
+            row["maha"] = SIGN_ABBR[parent]
         stronger = _jhora_stronger_opposite_sign(
             parent,
             planet_positions,
@@ -243,13 +269,33 @@ def _align_niryana_shoola(
             utils_mod=utils_mod,
         )
         seed = int(p_to_h[owner])
-        direction = (
-            -1
-            if ketu_in_own_scorpio and parent in const_mod.fixed_signs
-            else 1
-        )
-        order = [SIGN_ABBR[(seed + direction * index) % 12] for index in range(12)]
-        _relabel_antaras(group, order)
+        direction = 1 if seed in const_mod.odd_signs else -1
+        if int(p_to_h[const_mod.SATURN_ID]) == stronger:
+            direction = 1
+        if (
+            base_dasha_direction > 0
+            and int(p_to_h[const_mod.KETU_ID]) == stronger
+        ):
+            direction *= -1
+
+        if parent in const_mod.fixed_signs:
+            duration = 8.0
+        elif parent in const_mod.dual_signs:
+            duration = 9.0
+        else:
+            duration = 7.0
+        child_duration = duration / 12.0
+        for index, row in enumerate(group):
+            start_jd = advance_sidereal_solar_years(
+                origin_jd,
+                offset_years + index * child_duration,
+                timezone=timezone,
+                swe_mod=swe_mod,
+            )
+            row["antara"] = SIGN_ABBR[(seed + direction * index) % 12]
+            row["start"] = _format_start(utils_mod.jd_to_gregorian(start_jd))
+            row["duration_years"] = child_duration
+        offset_years += duration
     return rows
 
 
@@ -342,9 +388,16 @@ def _jhora_dasha_owner(
             house_mod=house_mod,
             utils_mod=utils_mod,
         )
-    # JHora 当前基线的水瓶宫主使用 Saturn。
     if sign == int(const_mod.AQUARIUS):
-        return int(const_mod.SATURN_ID)
+        # 水瓶由 Saturn/Rahu 共同守护；Dasha 必须按盘面强弱选择。
+        # 固定使用 Saturn 会在其自居水瓶时违反共同守护星例外。
+        return int(
+            house_mod.house_owner_from_planet_positions(
+                planet_positions,
+                sign,
+                check_during_dhasa=True,
+            )
+        )
     return int(const_mod.house_owners[sign])
 
 
@@ -378,6 +431,57 @@ def _jhora_stronger_opposite_sign(
     )
 
 
+def _jhora_stronger_sign_for_drig_shoola(
+    parent: int,
+    planet_positions: Sequence[Any],
+    *,
+    const_mod: Any,
+    house_mod: Any,
+    utils_mod: Any,
+) -> int:
+    """按 JHora 的共同守护星奇偶规则比较 Drig/Shoola 对宫。"""
+    opposite = (parent + 6) % 12
+    stronger = int(
+        house_mod.stronger_rasi_from_planet_positions(
+            planet_positions,
+            parent,
+            opposite,
+        )
+    )
+    if int(const_mod.AQUARIUS) not in {parent, opposite}:
+        return stronger
+
+    p_to_h = utils_mod.get_planet_house_dictionary_from_planet_positions(
+        planet_positions
+    )
+    aquarius = int(const_mod.AQUARIUS)
+    leo = (aquarius + 6) % 12
+    dynamic_owner = _jhora_dasha_owner(
+        aquarius,
+        planet_positions,
+        const_mod=const_mod,
+        house_mod=house_mod,
+        utils_mod=utils_mod,
+    )
+    saturn = int(const_mod.SATURN_ID)
+    if dynamic_owner == saturn:
+        return stronger
+
+    def has_different_oddity(sign: int, owner: int) -> bool:
+        return (sign in const_mod.odd_signs) != (
+            int(p_to_h[owner]) in const_mod.odd_signs
+        )
+
+    traditional_aquarius = has_different_oddity(aquarius, saturn)
+    dynamic_aquarius = has_different_oddity(aquarius, dynamic_owner)
+    leo_oddity = has_different_oddity(leo, int(const_mod.SUN_ID))
+    # 仅在传统 Saturn 无法区分、动态共同守护星能够区分时修正；
+    # 更高优先级的行星数量、相位等结果仍由上游成熟实现保留。
+    if traditional_aquarius == leo_oddity and dynamic_aquarius != leo_oddity:
+        return aquarius if dynamic_aquarius else leo
+    return stronger
+
+
 def _narayana_duration_for_owner(
     sign: int,
     owner: int,
@@ -394,13 +498,34 @@ def _narayana_duration_for_owner(
         duration = int(utils_mod.count_rasis(owner_house, sign)) - 1
     else:
         duration = int(utils_mod.count_rasis(sign, owner_house)) - 1
-    if duration <= 0:
+    owner_in_sign = duration <= 0
+    if owner_in_sign:
         duration = 12
-    dignity = int(const_mod.house_strengths_of_planets[owner][owner_house])
-    if dignity == int(const_mod._EXALTED_UCCHAM):
-        duration += 1
-    elif dignity == int(const_mod._DEBILITATED_NEECHAM):
-        duration -= 1
+    # PyJHora 的表会把 Mercury/Virgo 记为「本宫」而遮蔽其擢升身份。
+    # JHora 对节点只采用 Taurus/Scorpio 轴上的尊贵加减，不采用表中
+    # 其余节点状态；宫主自居得到 12 年时不再叠加擢升年。
+    if owner <= int(const_mod.SATURN_ID):
+        dignity = int(const_mod.house_strengths_of_planets[owner][owner_house])
+        mercury_exalted = (
+            owner == int(const_mod.MERCURY_ID)
+            and owner_house == int(const_mod.VIRGO)
+        )
+        if not owner_in_sign and (
+            dignity == int(const_mod._EXALTED_UCCHAM) or mercury_exalted
+        ):
+            duration += 1
+        elif dignity == int(const_mod._DEBILITATED_NEECHAM):
+            duration -= 1
+    elif owner == int(const_mod.RAHU_ID):
+        if owner_house == int(const_mod.TAURUS):
+            duration += 1
+        elif owner_house == int(const_mod.SCORPIO):
+            duration -= 1
+    elif owner == int(const_mod.KETU_ID):
+        if owner_house == int(const_mod.SCORPIO):
+            duration += 1
+        elif owner_house == int(const_mod.TAURUS):
+            duration -= 1
     return float(duration)
 
 
@@ -428,17 +553,28 @@ def _rebuild_kendradi(
         house_mod=house_mod,
         utils_mod=utils_mod,
     )
-    global_direction = 1
+    base_dasha_direction = 1 if dasha_seed in const_mod.odd_signs else -1
+    dasha_direction = base_dasha_direction
     if int(p_to_h[const_mod.SATURN_ID]) == dasha_seed:
-        global_direction = 1
-    elif int(p_to_h[const_mod.KETU_ID]) == dasha_seed:
-        global_direction = -1
-    elif dasha_seed not in const_mod.odd_signs:
-        global_direction = -1
+        dasha_direction = 1
+    if int(p_to_h[const_mod.KETU_ID]) == dasha_seed:
+        dasha_direction *= -1
 
+    kendra_offsets = sum(house_mod.kendras()[:3], [])
+    major_progression = [
+        (dasha_seed + dasha_direction * (offset - 1)) % 12
+        for offset in kendra_offsets
+    ]
+    if len(groups) != len(major_progression):
+        logger.warning(
+            "Kendradi 父周期数量异常: actual=%d expected=%d",
+            len(groups),
+            len(major_progression),
+        )
     offset_years = 0.0
-    for group in groups:
-        parent = SIGN_INDEX[group[0]["maha"]]
+    for group, parent in zip(groups, major_progression):
+        for row in group:
+            row["maha"] = SIGN_ABBR[parent]
         owner = _jhora_dasha_owner(
             parent,
             planet_positions,
@@ -468,11 +604,16 @@ def _rebuild_kendradi(
             utils_mod=utils_mod,
         )
         child_seed = int(p_to_h[child_owner])
-        child_direction = (
-            -1
-            if global_direction < 0 and parent in const_mod.fixed_signs
-            else 1
-        )
+        child_direction = 1 if child_seed in const_mod.odd_signs else -1
+        # JHora 在较强对宫中应用 Saturn/Ketu 方向例外；例外属于
+        # 每个父周期，不能从首个周期推导后复用于全部父周期。
+        if int(p_to_h[const_mod.SATURN_ID]) == stronger:
+            child_direction = 1
+        if (
+            base_dasha_direction < 0
+            and int(p_to_h[const_mod.KETU_ID]) == stronger
+        ):
+            child_direction *= -1
         child_duration = duration / 12.0
         for index, row in enumerate(group):
             start_jd = advance_sidereal_solar_years(
@@ -492,57 +633,23 @@ def _align_shoola(
     rows: List[Dict[str, Any]],
     *,
     planet_positions: Sequence[Any],
+    const_mod: Any,
     house_mod: Any,
     utils_mod: Any,
 ) -> List[Dict[str, Any]]:
-    """按 JHora 的「本宫与七宫较强者」规则设置 Shoola 子期起点。
-
-    PyJHora 的前五条比较规则可直接复用。若仍相等，JHora 在 Rahu
-    自居水瓶或 Ketu 自居天蝎时使用节点宫主，再比较两宫主的星座内
-    推进度数。
-    """
-    house_to_planets = utils_mod.get_house_planet_list_from_planet_positions(
-        planet_positions
-    )
-    planet_to_house = utils_mod.get_planet_house_dictionary_from_planet_positions(
-        planet_positions
-    )
+    """按 JHora 的本宫与七宫强弱规则设置 Shoola 子期起点。"""
     for group in _group_by_maha(rows):
         parent_name = group[0]["maha"]
         if parent_name not in SIGN_INDEX:
             continue
         parent = SIGN_INDEX[parent_name]
-        opposite = (parent + 6) % 12
-        pair = {parent, opposite}
-        if 7 in pair and planet_to_house.get(8) == 7:
-            stronger = 7  # Ketu 自居天蝎时优先取天蝎
-        elif 10 in pair and planet_to_house.get(7) == 10:
-            stronger = 10  # Rahu 自居水瓶时优先取水瓶
-        else:
-            stronger = house_mod.stronger_rasi(
-                house_to_planets,
-                parent,
-                opposite,
-            )
-        if stronger is None:
-            def dasha_owner(sign: int) -> int:
-                if sign == 7 and planet_to_house.get(8) == 7:
-                    return 8  # Ketu 自居天蝎
-                if sign == 10 and planet_to_house.get(7) == 10:
-                    return 7  # Rahu 自居水瓶
-                return int(
-                    house_mod.house_owner_from_planet_positions(
-                        planet_positions,
-                        sign,
-                        check_during_dhasa=True,
-                    )
-                )
-
-            parent_lord = dasha_owner(parent)
-            opposite_lord = dasha_owner(opposite)
-            parent_degree = float(planet_positions[parent_lord + 1][1][1])
-            opposite_degree = float(planet_positions[opposite_lord + 1][1][1])
-            stronger = parent if parent_degree > opposite_degree else opposite
+        stronger = _jhora_stronger_sign_for_drig_shoola(
+            parent,
+            planet_positions,
+            const_mod=const_mod,
+            house_mod=house_mod,
+            utils_mod=utils_mod,
+        )
         order = [SIGN_ABBR[(int(stronger) + i) % 12] for i in range(12)]
         _relabel_antaras(group, order)
     return rows
@@ -812,6 +919,7 @@ def compute_extended_dasas(
     result["shoola"] = _align_shoola(
         shoola_rows,
         planet_positions=rasi_planet_positions,
+        const_mod=const_mod,
         house_mod=house_mod,
         utils_mod=utils_mod,
     )
@@ -831,12 +939,15 @@ def compute_extended_dasas(
             **clock_kwargs,
         ),
     )
-    result["niryana_shoola"] = _align_niryana_shoola(
+    result["niryana_shoola"] = _rebuild_niryana_shoola(
         niryana_rows,
+        origin_jd=jd,
+        timezone=float(place.timezone),
         planet_positions=rasi_planet_positions,
         const_mod=const_mod,
         house_mod=house_mod,
         utils_mod=utils_mod,
+        swe_mod=swe_mod,
     )
     result["yogini"] = _safe_compute(
         "yogini",

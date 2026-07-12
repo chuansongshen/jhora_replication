@@ -16,7 +16,7 @@ from pathlib import Path
 
 logger = logging.getLogger("install_ephemeris")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_TARGET = PROJECT_ROOT / "配置" / "ephe"
+DEFAULT_TARGET = PROJECT_ROOT / "ephe"
 DE431_COMMIT = "b51a083390bf3cdc93a6ba466cbc83b846c4cfc4"
 
 

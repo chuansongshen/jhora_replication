@@ -8,37 +8,38 @@ from jhora_replication.engine import generate_chart
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_PATH = PROJECT_ROOT / "配置" / "jhora.ini"
+CONFIG_PATH = PROJECT_ROOT / "config" / "jhora.ini"
 CASE_DIR = PROJECT_ROOT / "cases"
-# PDF 对应的完整/抽取 txt 放在 cases/pdf_metrics_txt/，其余样本仍在 cases/
-PDF_METRICS_DIR = CASE_DIR / "pdf_metrics_txt"
-CASE_SEARCH_DIRS = (PDF_METRICS_DIR, CASE_DIR)
-SAMPLES = ["zhao.txt", "2.txt", "3.txt", "dai1.txt", "4.txt", "5.txt", "6.txt"]
-SAMPLE_TRUE_NODES = {
-    "zhao.txt": True,
-    "2.txt": False,
-    "3.txt": False,
-    "dai1.txt": False,
-    "4.txt": True,
-    "5.txt": True,
-    "6.txt": True,
+
+
+def _discover_case_samples(case_dir: Path) -> list[str]:
+    """只发现 ``case数字.txt``，避免误收指标侧写文件。"""
+    samples = []
+    for path in case_dir.glob("case*.txt"):
+        match = re.fullmatch(r"case([1-9]\d*)\.txt", path.name)
+        if match:
+            samples.append((int(match.group(1)), path.name))
+    return [name for _, name in sorted(samples)]
+
+
+# 统一样本布局：cases/case1.txt … cases/caseN.txt
+SAMPLES = _discover_case_samples(CASE_DIR)
+# case1–10：真交点（与导出文本一致；含新接入的 case8–10）
+SAMPLE_TRUE_NODES: dict[str, bool] = {
+    f"case{i}.txt": True for i in range(1, 11)
 }
-SUN_BASED_SPECIAL_LAGNA_CONFIG_INVALID = {"2.txt", "3.txt", "dai1.txt"}
+# 当前 case1–10 与 jhora.ini 分盘/特殊 Lagna 一致，无配置无效集
+SUN_BASED_SPECIAL_LAGNA_CONFIG_INVALID: set[str] = set()
 
 
 def _sample_path(sample: str) -> Path:
-    """在 cases/ 及其 pdf_metrics_txt 子目录中解析样本路径。"""
-    for directory in CASE_SEARCH_DIRS:
-        candidate = directory / sample
-        if candidate.is_file():
-            return candidate
+    """解析 cases/ 下样本路径。"""
     return CASE_DIR / sample
 
 
-MISSING_SAMPLES = [sample for sample in SAMPLES if not _sample_path(sample).is_file()]
 pytestmark = pytest.mark.skipif(
-    bool(MISSING_SAMPLES),
-    reason=f"cases/ 缺少 JHora 案例样本: {', '.join(MISSING_SAMPLES)}",
+    not SAMPLES,
+    reason="cases/ 下未找到 case*.txt 样本",
 )
 MAIN_BODIES = [
     "Lagna",
@@ -67,6 +68,7 @@ SPECIAL_LAGNAS = [
     "Varnada Lagna",
     "Kunda",
 ]
+VARNADA_LAGNA = "Varnada Lagna"
 SUNRISE_BASED_LAGNAS = [
     "Bhava Lagna",
     "Hora Lagna",
@@ -169,7 +171,7 @@ def _parse_birth_data(path: Path) -> dict:
         "lon": lon,
         "altitude": 0,
         "ayanamsa": ayanamsa,
-        "true_nodes": SAMPLE_TRUE_NODES[sample_id],
+        "true_nodes": SAMPLE_TRUE_NODES.get(sample_id, False),
         # 主回归只比对星位/Vimsottari 等，关闭扩展 Dasa 以保持测试速度
         "include_extended_metrics": False,
     }
@@ -272,10 +274,20 @@ def _parse_reference_body_details(path: Path) -> dict[str, dict[str, str]]:
     return refs
 
 
-def _parse_reference_panchanga(path: Path) -> dict[str, dict[str, str | float]]:
+def _parse_reference_panchanga(path: Path) -> dict[str, dict[str, str | float | int]]:
     """解析 JHora 页首的 Panchanga 分类和显示到两位小数的剩余比例。"""
     text = path.read_text(encoding="utf-8")
-    result: dict[str, dict[str, str | float]] = {}
+    longitudes = _parse_reference_longitudes(path, ["Sun", "Moon"])
+    sun = longitudes["Sun"]
+    moon = longitudes["Moon"]
+    phase = (moon - sun) % 360.0
+    numbers = {
+        "tithi": int(phase // 12.0) + 1,
+        "nakshatra": int(moon // (360.0 / 27.0)) + 1,
+        "yoga": int(((sun + moon) % 360.0) // (360.0 / 27.0)) + 1,
+        "karana": int(phase // 6.0) + 1,
+    }
+    result: dict[str, dict[str, str | float | int]] = {}
     for key in ("Tithi", "Nakshatra", "Yoga", "Karana"):
         match = re.search(
             rf"^{key}:\s+(.+?)\s+\([A-Za-z]{{2}}\)\s+\(([\d.]+)% left\)$",
@@ -286,6 +298,7 @@ def _parse_reference_panchanga(path: Path) -> dict[str, dict[str, str | float]]:
             raise ValueError(f"{path.name} 缺少 {key} 参考值")
         result[key.lower()] = {
             "name": match.group(1).strip(),
+            "number": numbers[key.lower()],
             "percent_left": float(match.group(2)),
         }
     return result
@@ -596,7 +609,10 @@ def test_generate_chart_matches_jhora_sample_special_lagna_longitudes(
     path = _sample_path(sample)
     chart = generate_chart(_parse_birth_data(path), config_path=CONFIG_PATH)
     generated = chart.get("vedic", {}).get("planet_longitudes", {})
-    refs = _parse_reference_named_longitudes(path, SPECIAL_LAGNAS)
+    refs = _parse_reference_named_longitudes(
+        path,
+        [body for body in SPECIAL_LAGNAS if body != VARNADA_LAGNA],
+    )
 
     failures = {}
     for body, reference in refs.items():

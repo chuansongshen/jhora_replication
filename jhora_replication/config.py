@@ -2,7 +2,7 @@
 ================================
 模块说明
 --------
-此模块负责读取项目根目录下的 ``配置/jhora.ini`` 配置文件，并将配置解析为结构化的 ``ConfigResult`` 对象。
+此模块负责读取项目根目录下的 ``config/jhora.ini`` 配置文件，并将配置解析为结构化的 ``ConfigResult`` 对象。
 
 主要职责包括：
 
@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Dict, Any, Union, Set
 from decimal import Decimal, InvalidOperation
 
-# 默认配置文件路径，位于项目根目录的 ``配置/jhora.ini``
-DEFAULT_CONFIG_PATH: Path = Path(__file__).parents[1] / "配置" / "jhora.ini"
+# 默认配置文件路径，位于项目根目录的 ``config/jhora.ini``
+DEFAULT_CONFIG_PATH: Path = Path(__file__).parents[1] / "config" / "jhora.ini"
 
 # ---------------------------------------------------------------------------
 # 日志配置（模块首次导入时执行）

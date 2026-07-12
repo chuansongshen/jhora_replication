@@ -4,7 +4,7 @@
 依据 `docs/JHora复刻验收标准.md` 优化当前工程，使所有已支持指标达到正式合格线，并补齐标准要求但当前尚未实现或缺少严格验收的输出。
 
 ## Current Phase
-Phase 36
+Phase 45
 
 ## Phases
 
@@ -280,6 +280,81 @@ Phase 36
 - [x] 重跑全量测试并更新中英文 README
 - **Status:** complete
 
+### Phase 37: 评审问题修正与验收透明化
+- [x] 案例发现只接受 `case数字.txt`，排除指标侧写文件
+- [x] 恢复非整数时区与配置标志回归测试
+- [x] 将有效参考上的 Bhava、扩展 Dasha、Varnada 已知偏差改为严格预期失败
+- [x] 重新统计十份案例并同步中英文 README
+- [x] 运行正式验收、全量测试、编译和差异检查
+- **Status:** complete
+
+### Phase 38: Varnada Lagna 两盘偏差修正
+- [x] 追踪 Varnada 输入、方法和 case2/case9 的共同模式
+- [x] 先建立能复现约 60° 偏差的失败测试
+- [x] 实现跨十盘成立的最小公式修正并移除对应 xfail
+- [x] 同步中英文 README，运行正式验收、全量测试、编译和差异检查
+- **Status:** complete
+
+### Phase 39: Bhava DigBala 三盘偏差诊断与修正
+- [x] 逐宫统计 case2/case3/case9 与七个通过盘的 DigBala 模式
+- [x] 追踪宫位参考点、宫主与方向强度的实际数据流
+- [x] 以十盘或 JHora 静态证据验证候选规则
+- [x] 先建立失败测试，再实现修正并移除 DigBala xfail
+- [x] 同步 README，运行正式验收、全量测试、编译和差异检查
+- **Status:** complete
+
+### Phase 40: Bhava DrigBala 宫制证据与修正
+- [x] 统计当前十盘 120 个 DrigBala 误差
+- [x] 计算 30° 等宫中点候选并逐盘比较改善/退化
+- [x] 若跨案例证据成立，先建立失败测试再修改实现
+- [x] 重算完整 Bhava 误差与排序，更新中英文 README
+- [x] 运行正式验收、全量测试、编译和差异检查
+- **Status:** complete
+
+### Phase 41: Lord’s Bala / Shadbala 分项诊断
+- [x] 从十盘十二宫 Lord’s Bala 还原七曜目标总分
+- [x] 检查案例文本是否含 Shadbala 分项直接参考
+- [x] 逐分项定位跨案例稳定误差来源
+- [x] 以失败测试和直接证据实现修正
+- [x] 重算 Bhava 总分/排序，更新 README 并全量验证
+- **Status:** complete
+
+### Phase 42: Shadbala 剩余 Kala/Drig 证据诊断
+- [x] 从 JHora 静态流程还原 Abda/Masa/Vara/Hora 主星规则
+- [x] 独立核对行星 DrigBala 特殊相位，不使用样本偏移
+- [x] 为可证实规则建立失败回归并修正
+- [x] 重算十盘 Lord’s/总分/排序并移除已通过 xfail
+- [x] 更新 README，运行正式验收和全量测试
+- [x] 完成编译与差异检查
+- **Status:** complete
+
+### Phase 43: Bhava 排序与扩展 Dasha 全阶段对齐
+- [x] 还原 JHora 1900 纪元线性平均经度的 Cheshta Bala 路径
+- [x] 重算十盘 Bhava 五列与排序并移除最后一个严格 xfail
+- [x] 还原 Kendradi / Niryana 主周期、子周期方向和持续年数
+- [x] 修正 Drig / Shoola 的水瓶共同守护星强弱比较
+- [x] 移除 24 个已通过的扩展 Dasha 严格 xfail
+- [x] 更新中英文 README、诊断记录并运行完整验证
+- **Status:** complete
+
+### Phase 44: Arudha 正式验收与配置接入
+- [x] 盘点十份案例中的 AL、A2–A11、UL 共 120 个独立参考值
+- [x] 以正式测试复现 17 个旧离群并定位统一规则根因
+- [x] 修正等宫宫中点例外与天蝎/水瓶动态共同守护星选择
+- [x] 将 NodesInArudhas 与 HousesFromNodesReversed 接入实际计算入口
+- [x] 补齐星座一致断言、规则回归和配置转发测试
+- [x] 更新中英文 README，同时保留 MC/12 宫头未正式验收状态
+- [x] 运行正式验收、全量测试、编译与差异检查
+- **Status:** complete
+
+### Phase 45: README 单表与验收标准精简
+- [x] 确认只删除 MC/12 宫头验收项，保留 `mc` / `cusps` 功能字段说明
+- [x] 将中英文 README 的全部实测指标合并为一张去重表格
+- [x] 删除验收标准中的 MC/宫头误差阈值和优先级条目
+- [x] 在三份文档中标明 `Calculation Options as recommended by author`
+- [x] 核对中英文指标数量、顺序、旧表述和 Markdown 差异
+- **Status:** complete
+
 ## Key Questions
 1. JHora 的文本导出和 PDF 输出分别覆盖哪些计算模块？
 2. 两个 Python 工程能直接复用哪些天文历算、印度占星分盘、dasha、ashtakavarga、匹配或报告能力？
@@ -328,6 +403,11 @@ Phase 36
 | 更新诊断记录时补丁上下文少了一个空格 | 1 | 先读取实际错误表行，再用精确上下文重试。 |
 | GitHub API 查询历史星历时先出现 SSL 错误，获批重试后触发匿名限流 | 2 | 不再重复 API 查询，转向官方仓库历史方案。 |
 | 浅克隆官方仓库历史的审批因环境额度不足被拒绝 | 1 | 当时未绕过限制；后续在条件允许时取得官方历史仓库，已锁定并校验 DE431 文件。 |
+| Phase 37 首次规划记录补丁上下文不匹配 | 1 | 读取文件尾部后使用实际 Phase 36 标题重新补丁。 |
+| README 指标脚本误把 `vargas` 当作按 D-N 索引 | 1 | 读取正式测试的数据结构访问方式，改从参考落座表统计 2,200 项。 |
+| 一次 `rg` 命令因引号内反引号导致 shell 解析失败 | 1 | 改用单引号且去掉反引号后重新检查。 |
+| 检查 README API 字段时反引号被 zsh 当作命令替换 | 1 | 改用单引号匹配普通字段名，避免执行 Markdown 反引号内容。 |
+| 首次 README 表格行数脚本把英文表头计入指标行 | 1 | 修正脚本跳过表头后重新核对，两个表均为 22 行、4 列。 |
 
 ## Notes
 - 面向用户的回复使用中文，最终重点说明做了什么、如何验证、剩余风险。

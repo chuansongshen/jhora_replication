@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""从 cases/*.pdf 抽取 Bhava Bala / Dasa 扩展 / 辅助标记，写入对应 txt。
+"""从案例 PDF 抽取 Bhava Bala / Dasa 扩展 / 辅助标记，写入对应 txt。
 
-输出默认写到 ``cases/pdf_metrics_txt/``：
+默认扫描 ``cases/`` 与 ``case1/`` 下的 ``*.pdf``，输出写到 PDF 所在目录：
   - ``{stem}.txt``：完整参考文本（若已存在则合并指标段）
   - ``{stem}_metrics_extract.txt``：纯指标抽取
 
 用法:
     python scripts/extract_pdf_metrics.py
-    python scripts/extract_pdf_metrics.py --pdf cases/zhao.pdf
+    python scripts/extract_pdf_metrics.py --cases-dir cases --output-dir cases
+    python scripts/extract_pdf_metrics.py --pdf case1/case1.pdf --output-dir case1
 """
 from __future__ import annotations
 
@@ -452,26 +453,29 @@ def main(argv: list[str] | None = None) -> int:
         "--cases-dir",
         type=Path,
         default=None,
-        help="cases 目录，默认仓库根/cases",
+        help="扫描 PDF 的目录；默认同时扫描 cases/ 与 case1/",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=None,
-        help="输出目录，默认 cases/pdf_metrics_txt",
+        help="输出目录；默认与各 PDF 同目录",
     )
     args = parser.parse_args(argv)
 
     repo = Path(__file__).resolve().parents[1]
-    cases_dir = args.cases_dir or (repo / "cases")
-    output_dir = args.output_dir or (cases_dir / "pdf_metrics_txt")
-    if not output_dir.is_absolute():
-        output_dir = repo / output_dir
-
     if args.pdf:
         pdfs = [p if p.is_absolute() else repo / p for p in args.pdf]
-    else:
+    elif args.cases_dir is not None:
+        cases_dir = args.cases_dir if args.cases_dir.is_absolute() else repo / args.cases_dir
         pdfs = sorted(cases_dir.glob("*.pdf"))
+    else:
+        pdfs = []
+        for folder in (repo / "cases", repo / "case1"):
+            if folder.is_dir():
+                pdfs.extend(sorted(folder.glob("*.pdf")))
+        # 去重（同一路径只处理一次）
+        pdfs = sorted({p.resolve(): p for p in pdfs}.values(), key=lambda p: str(p))
 
     if not pdfs:
         print("未找到 PDF", file=sys.stderr)
@@ -481,9 +485,14 @@ def main(argv: list[str] | None = None) -> int:
         if not pdf.exists():
             print(f"不存在: {pdf}", file=sys.stderr)
             return 1
+        out = args.output_dir
+        if out is None:
+            out_dir = pdf.parent
+        else:
+            out_dir = out if out.is_absolute() else repo / out
         process_pdf(
             pdf,
-            output_dir=output_dir,
+            output_dir=out_dir,
             write_sidecar=not args.no_sidecar,
         )
     return 0

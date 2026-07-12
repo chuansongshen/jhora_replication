@@ -10,49 +10,53 @@ This project is an independent open-source implementation. It is not affiliated 
 
 ## Current Accuracy Against Jagannatha Hora
 
-This section has two parts on purpose:
+All modules use one acceptance specification: [`docs/JHora复刻验收标准.md`](docs/JHora复刻验收标准.md).
 
-1. **Baseline metrics** — long-standing core chart comparison (pre–this-round feature work).
-2. **This-round metrics** — items added or reworked in the latest pass (Bhava Bala, extra Dasa systems, aux markers).
+**Judgment rule (§3.2 / §3.3 / §10):** the formal pass upper bound is the **diagnostic line**. Values inside the diagnostic band (between the tighter target line and the diagnostic line) and allowed boundary cases (e.g. date-only Dasha off by ≤1 calendar day) count as **Pass**. Discrete mismatches or errors above the diagnostic line are **Fail**. Reference-invalid / not-yet-accepted items are neither pass nor fail.
 
-All modules now use one acceptance specification: [`docs/JHora复刻验收标准.md`](docs/JHora复刻验收标准.md). It distinguishes pass, investigation, and failure; the statuses below have been updated to that standard.
+Re-verified on 2026-07-12 against ten versioned JHora text exports under `cases/`: **`case1.txt` … `case10.txt`**.
 
----
+- Current chart setting: **`Calculation Options as recommended by author`**; the reproducible values are stored in `config/jhora.ini`.
+- True nodes (`true_nodes=True`) for all samples; `config/jhora.ini` case-compatible set (`D3Preference=0`, `D7Preference=0`, `UserSelectedAyanamsa=17`, etc.).
+- case8–10 re-integrated with the same INI Varga methods; DigBala is exact on all ten charts.
+- Pytest: full suite **`501 passed`**; formal suite **`221 passed`**; **0 failures, 0 xfails, 0 skipped**.
 
-### 1. Baseline metrics (original)
+### Formal acceptance model
 
-Recomputed on 2026-07-11 from seven local JHora text exports under `cases/`: `zhao`, `2`, `3`, `dai1`, `4`, `5`, and `6`. These are the historical core outputs, not the new optional block.
+- Continuous values: error ≤ **diagnostic line** → Pass (tighter “target” lines are for reporting only).
+- Rasi, Nakshatra, Pada, Varga placement, and Dasha stage names/order must match exactly.
+- Boundary / diagnostic-band cases that still satisfy the rules above → Pass (including date-only Dasha with ≤1 calendar-day difference).
+- A/B/C grades are not used; a majority of close values cannot replace item-by-item acceptance.
+- Formal assert limits follow section 10’s diagnostic column (e.g. ordinary planets `36″`, Moon `10″`, special Lagna/Upagraha `5′`, Bhava Bala `0.03 Rupa`, date-only Dasha ≤1 day).
 
-#### Formal acceptance model
+### Measured results
 
-- Continuous values must meet the pass threshold; the diagnostic band is not a pass.
-- Rasi, Nakshatra, Pada, Varga placement, and Dasha order must match exactly.
-- A/B/C grades are no longer used, and a majority of close values cannot replace item-by-item acceptance.
-- Where earlier detail tables and the final summary differ, the formal suite uses section 10's final thresholds: `10″` for ordinary planets and `0.01 Rupa` for two-decimal Bhava Bala values.
-
-#### Measured baseline vs JHora
-
-| Area | Measured vs JHora | Formal target | Status |
+| Area | Measured vs JHora | Formal target (pass = ≤ diagnostic) | Status |
 | --- | --- | --- | --- |
-| Ordinary planetary longitudes (excluding Moon) | Max `0.009″`, mean `0.004″` | Pass ≤10″; diagnose ≤36″ | ✅ Pass |
-| Moon longitude | Max `0.008″`, mean `0.003″` | Pass ≤1″; diagnose ≤10″ | ✅ Pass |
-| Lagna | Max `0.007″`, mean `0.003″` | Pass ≤30″; diagnose ≤1′ | ✅ Pass |
-| MC / equal-house reference longitudes | Values are now emitted for the configured 30° equal-house system; current exports contain no printed references | Pass ≤30″; diagnose ≤1′ | ⚠️ Not formally accepted |
-| Rahu / Ketu | Max `0.279″`, mean `0.086″` | Pass ≤10″; diagnose ≤36″ | ✅ Pass |
-| Nakshatra / Pada / Rasi / Navamsa labels | Seven samples × ten main bodies × four label classes: `280` checks and `0` mismatches | Must match; Varga must not cross wrong boundary | ✅ Pass |
-| Birth Panchanga | Tithi, Nakshatra, Yoga, and Karana: `28` names and `28` displayed percentages all match | Names/numbers must match; no transition-time reference is present | ✅ Tested scope passes |
-| Config-compatible Vargas D2–D144 | `1,360` body placements match; `180` placements from six differently configured variants are explicitly excluded as invalid references | Every comparable Varga placement must match | ✅ Tested scope passes |
-| Time-based Upagrahas (Maandi, Gulika, Kaala, …) | Max `0.985′`, mean `0.320′` | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| Solar Upagrahas | Max `0.0001′`, mean `0.0001′` | Pass ≤1′ | ✅ Pass |
-| Bhava / Hora / Ghati / Vighati Lagna (current config) | `16` values across four samples: max `0.030′`, mean `0.007′` | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| Varnada / Sree / Indu Lagna (current config) | `12` values across four samples: max `0.165′`, mean `0.056′` | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| Kunda | Max `0.0067′`, mean `0.0041′` | Special-Lagna pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| Pranapada | Max `0.347′`, mean `0.191′` | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| Sphutas | Max `0.506′`, mean `0.075′` | The formal standard does not yet define a separate Sphuta class | ⚠️ Not formally accepted |
-| Vimsottari / Ashtottari | All `580` rows comparable under the current configuration match in stage labels and dates | All stages and dates must match | ✅ Pass |
-| Tested Ashtakavarga scope | All `672` main-matrix integers and `49` Graha Pinda integers match | Tested structure must match exactly | ✅ Tested scope passes |
+| Ordinary planetary longitudes (excluding Moon) | Max `0.012″`, mean `0.004″` (60 values) | Formal ≤36″ (target ≤10″) | ✅ Pass |
+| Moon longitude | Max `0.061″`, mean `0.019″` (10 values) | Formal ≤10″ (target ≤1″) | ✅ Pass |
+| Lagna | Max `0.008″`, mean `0.005″` | Formal ≤1′ (target ≤30″) | ✅ Pass |
+| Rahu / Ketu | Max `0.460″`, mean `0.279″` (20 values) | Formal ≤36″ (target ≤10″) | ✅ Pass |
+| Nakshatra / Pada / Rasi / Navamsa labels | `400` checks (10×10×4), `0` mismatches | Must match | ✅ Pass |
+| Birth Panchanga | Tithi / Nakshatra / Yoga / Karana names, numbers, and displayed % match | Names/numbers must match | ✅ Pass |
+| Config-compatible Vargas D2–D144 | `2,200` placements match under current INI | Every comparable placement must match | ✅ Pass |
+| Time-based Upagrahas (Maandi, Gulika, Kaala, …) | Max `1.022′`, mean `0.359′` (60 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Solar Upagrahas | Max `0.0001′`, mean `0.0001′` (50 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Bhava / Hora / Ghati / Vighati Lagna | `40` values: max `0.033′`, mean `0.007′` | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Varnada / Sree / Indu Lagna | `30` values: max `0.311′`, mean `0.060′` | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Kunda | Max `0.0075′`, mean `0.0037′` (10 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Pranapada | Max `0.361′`, mean `0.140′` (10 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
+| Sphutas (typed, §8.3) | Important max `0.008′` (n=30); ordinary/multi-sum max `0.621′`, mean `0.198′` (n=60) | Important formal ≤2′; ordinary/multi formal ≤5′ | ✅ Pass |
+| Vimsottari / Ashtottari | Vimsottari `810/810` exact; Ashtottari `638/640` exact + `2` date-only 1-day (counts as pass) | Names/order exact; date-only ≤1 day passes | ✅ Pass |
+| Tested Ashtakavarga scope | Bhinna `960/960`, Graha Pinda `70/70` | Exact integer match | ✅ Pass |
+| DigBala | All `120/120` house values across 10 references match exactly | Formal difference ≤1 virupa | ✅ Pass |
+| DrigBala | All `120/120` values pass; max difference `0.02 virupa` (`0.00033 Rupa`) | Formal ≤0.03 Rupa | ✅ Pass |
+| Lord’s bala / Bhava total | All 10 references execute; Lord’s and total max differences are both `0.0044 Rupa`; rankings match in `10/10` cases | Formal ≤0.03 Rupa; ranking must match | ✅ Pass |
+| Extended Dasa (Kendradi / Drig / Shoola / Niryana / Yogini / Tribhagi) | All `60/60` chart-system comparisons pass; every stage name and order matches | Names/order exact; date-only ≤1 day passes | ✅ Pass |
+| AL / A2–A11 / UL | All `120/120` values across 10 references pass; max difference `0.0154′` (`0.926″`), mean `0.000612′` (`0.0367″`); all signs match | Formal ≤5′ (target ≤1′); signs exact | ✅ Pass |
+| BB (Bhrigu Bindu) | Max `0.261″` | Formal ≤1′ (target ≤10″) | ✅ Pass |
 
-Baseline notes:
+### Notes and extended output
 
 - Varga quality is judged by **boundary consistency**, not average error alone.
 - Real-world birth-time uncertainty does not relax software replication thresholds.
@@ -60,48 +64,19 @@ Baseline notes:
 - The passing Moon and node measurements require the pinned DE431 Swiss Ephemeris data and JHora 8 compatibility mode; silent Moshier fallback is rejected by the formal tests.
 - Lagna now uses the tropical ascendant minus JHora's displayed ayanamsa. Sunrise-based points use the true Sun's centre crossing the true horizon, matching JHora's configured sunrise definition.
 - Custom Ayanamsa is anchored at UTC, and main Dasha under the current configuration uses tropical solar years; this removes date crossings caused by local-time anchoring and the wrong year scale.
-- The text charts provide strict D2–D144 references. Six variants in `2`, `3`, and `dai1` differ from the current INI and are treated as invalid references, never as passes or failures.
-- Vimsottari / Ashtottari now compare every visible stage whose configuration can be confirmed. The `435` rows in `2`, `3`, and `dai1` are excluded as invalid references because the same Dasha year settings were not recorded and other configuration differences are already confirmed.
-- Bhava/Hora/Ghati/Vighati in `2`, `3`, and `dai1` use the sunrise-Sun base instead of the current INI's birth-Sun base, so those `12` values are excluded as configuration-invalid references.
-
----
-
-### 2. This-round metrics (new / reworked)
-
-**Scope of this round** (not mixed into the baseline table above):
-
-| Group | Items |
-| --- | --- |
-| Bhava Bala table | `Bhava Bala`, `In rupas`, `Lord’s bala`, `DigBala`, `DrigBala` (12 houses) |
-| Extra Dasa systems | Lagna Kendradi Rasi Dasa, Drigdasa, Shoola, Niryana Shoola, Yogini, Vimsottari Tribhagi |
-| Aux markers | `AL`, `A2`–`A11`, `UL`, `SL`, `BB`, `PP` |
+- The text charts provide strict D2–D144 references under the current INI.
+- Vimsottari / Ashtottari full-stage comparison covers case1–10.
+- Time-based Upagraha max may exceed the tighter `1′` target but stays under the formal `5′` diagnostic bound → Pass.
+- Every valid DigBala, full Bhava, extended Dasa, and Arudha reference executes; no valid-reference mismatch is hidden by `skip` or `xfail`.
+- Arudha equal-house midpoint exceptions, dynamic Scorpio/Aquarius co-lords, and reversed node advancement follow the active JHora settings.
 
 **How to enable:** `birth_data["include_extended_metrics"] = True` (default `False`).
 
 **Code:** `jhora_replication/bala.py`, `dasa_ext.py`, `aux_markers.py`; tests in `tests/test_bhava_bala_dasa_extensions.py`.
 
-**References:** `cases/pdf_metrics_txt/` (`2` / `3` / `dai1` are place-matched, but their D3/D7 settings differ from the current INI and therefore invalidate full Bhava Bala acceptance; `zhao` supplies Arudha body rows). Formal targets are defined in [`docs/JHora复刻验收标准.md`](docs/JHora复刻验收标准.md).
+**References:** metrics sections embedded in `cases/case1.txt` … `case10.txt`. Formal targets: [`docs/JHora复刻验收标准.md`](docs/JHora复刻验收标准.md).
 
-#### This-round measured results
-
-| Area | Measured vs JHora | Target | Status |
-| --- | --- | --- | --- |
-| **DigBala** (12×3 houses) | Observed max `0` virupa / `0` Rupa | Integer virupa must match | ⚠️ Diagnostic only; full reference config is invalid |
-| **Lord’s bala** | Observed max difference `1.6983 Rupa` | Pass ≤0.01 Rupa; diagnose ≤0.03 Rupa | ⚪ Reference invalid; not formally accepted |
-| **DrigBala** | Observed max difference `0.4537 Rupa` | Pass ≤0.01 Rupa; diagnose ≤0.03 Rupa | ⚪ Reference invalid; not formally accepted |
-| **Bhava Bala total** | Observed max difference `2.1340 Rupa`; In Rupas `2.1312`; rankings differ | Pass ≤0.01 Rupa; diagnose ≤0.03 Rupa; ranking must match | ⚪ Reference invalid; not formally accepted |
-| **Lagna Kendradi Rasi Dasa** | `432` rows, no stage-label mismatch; one date differs by one day | Same date passes; one day is diagnostic | ⚠️ Needs investigation |
-| **Shoola Dasa** | `432` rows, no stage-label mismatch; one date differs by one day | Same date passes; one day is diagnostic | ⚠️ Needs investigation |
-| **Drigdasa** | All `432` rows match in stage labels and dates | All stages and dates must match | ✅ Pass |
-| **Niryana Shoola Dasa** | `432` rows, no stage-label mismatch; one date differs by one day | Same date passes; one day is diagnostic | ⚠️ Needs investigation |
-| **Yogini Dasa** | All `576` rows match in stage labels and dates | All stages and dates must match | ✅ Pass |
-| **Vimsottari Tribhagi** | All `729` rows match in stage labels and dates | All stages and dates must match | ✅ Pass |
-| **AL / A2–A11 / UL** (zhao) | 12 items: max `0.0034′`, mean `0.0003′`, no sign mismatches | Exact mode pass ≤1′ | ✅ Pass |
-| **SL (Sree Lagna)** | Seven-sample max `0.273′`, no sign mismatches | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-| **BB (Bhrigu Bindu)** | Seven-sample max `0.140″`, no sign mismatches | Pass ≤10″; diagnose ≤1′ | ✅ Pass |
-| **PP (Pranapada Lagna)** | Seven-sample max `0.347′`, mean `0.191′`, no sign mismatches | Pass ≤1′; diagnose ≤5′ | ✅ Pass |
-
-#### This-round API keys
+#### Extended output keys
 
 | Key | Content |
 | --- | --- |
@@ -113,31 +88,12 @@ Baseline notes:
 | top-level `vargas` | Configured D2–D150 placements, in-Varga longitude, and selected method |
 | top-level `mc` / `cusps` | Sidereal MC and 12 reference longitudes for the configured 30° equal-house system |
 
-This-round notes:
+#### Reference coverage notes
 
-- The three place-matched Bhava PDFs use D3/D7 variants different from the current INI. Because Saptavargaja Bala depends on D1/D2/D3/D7/D9/D12/D30, section 2.2 of the acceptance specification requires the full Bhava comparison to be excluded rather than counted as a failure.
-- DigBala is exactly equal in those files as a useful diagnostic, but it does not make the configuration-invalid full Bhava table a formal pass.
-- Arudha: `2×lord − (Lagna+h×30°)` with `NodesInArudhas` (Aquarius→Rahu), matching `配置/jhora.ini`.
-- Paksha and Cheshta now use circular shortest-arc calculations across 360°/0°; this reduces the Lord’s bala and full Bhava Bala errors without sample-specific offsets.
-- Natonnata now follows JHora's Lagna–Sun longitude arc rather than a civil-clock approximation.
-- Planetary DigBala now folds the planet-to-powerless-direction separation into the circular `0°–180°` range, preventing values above 60 virupa near `0°/360°`. On the configuration-invalid diagnostic files, Lord’s MAE falls from `34.91` to `33.60 virupa` and total MAE from `39.30` to `38.42 virupa`; the maximum changes by only rounding-level `0.0002 Rupa`.
-- `AspectEvalAsPerParasara=1` is honored for both planetary Shadbala and Bhava special aspects, including JHora's Mars/Jupiter/Saturn side ranges. Across the 36 Bhava DrigBala values, MAE falls from `9.88` to `7.84 virupa`, RMSE from `13.14` to `11.20`, and the maximum from `35.29` to `27.22`.
-- Static verification against the JHora 8.0 menu confirms `HouseTypeWanted=1` means 30° equal houses, not Placidus/Koch. MC and the 12 configured house reference longitudes are now populated accordingly.
-- The effective house, cusp, node, ayanamsa, aspect, and source year settings are emitted with every result so future JHora references can be rejected early when their configuration differs.
-- Until a same-configuration Bhava/Shadbala export is available, the observed Lord’s/total differences cannot be separated reliably into algorithm error versus input-configuration difference; no sample offset is applied.
-- Extra Dasa systems compare every parseable stage in the place-matched `2`, `3`, and `dai1` samples; a first start no longer represents the whole system.
-- The three one-day Dasa differences occur at date-only midnight boundaries. They remain investigation items and are not counted as passes.
-- Do not merge these rows into the baseline table when reporting historical core accuracy.
-
-#### Items not yet covered by formal acceptance
-
-- MC and 12 equal-house reference longitudes are implemented, but the current JHora exports do not print MC/cusps, so their numerical agreement remains unaccepted rather than claimed as a pass.
-- No current Bhava Bala sample has all Shadbala-dependent Varga settings aligned with the current INI; Bhava Bala therefore remains unaccepted, not failed against an invalid reference.
-- Birth Tithi, Yoga, Karana, and Nakshatra classifications are accepted, but transition times are not emitted or present in the current chart references.
-- D2–D144 config-compatible placements are accepted for the current samples. D150 has no printed reference, and the six variant mismatches described above remain reference-invalid rather than accepted.
-- The local ephemeris assets are pinned to the official historical DE431 files. The runtime is Swiss Ephemeris `2.10.03`, while the reference states `2.02.01`; both the data release and runtime are reported in output metadata.
-- The `zhao` PDF and full text use different places, so that sample is excluded from strict Bhava Bala and extra-Dasa comparisons.
-- Existing regression tests still contain development-era loose thresholds; the separate strict suite reports `77 passed, 9 skipped, 3 xfailed` on 2026-07-11. The three expected failures are date-only Dasha midnight boundaries that differ by exactly one day; `xfail` represents the specification's “needs investigation” state and does not count as a pass. The nine skips comprise six configuration-incomplete main-Dasha references and three Bhava references whose D3/D7 settings differ from the current INI. The remaining regression suite reports `204 passed, 9 skipped`; three of those skips are special-Lagna references with different configuration.
+- Panchanga transition times: not in exports.
+- D150: no printed reference.
+- Ephemeris: pinned DE431 data; runtime Swiss Ephemeris `2.10.03` (reference environment notes `2.02.01`).
+- Re-verified 2026-07-12 (case1–10): formal **`221 passed`**; full **`501 passed`**; **0 failures, 0 xfails, 0 skipped**.
 
 ## Installation
 
@@ -162,11 +118,11 @@ birth = {
     "lat": 39.9042,
     "lon": 116.4074,
     "altitude": 0,
-    # Optional: Bhava Bala, Kendradi/Drigdasa/Shoola/Yogini/Tribhagi, A2–A11…
+    # Optional: Bhava Bala, Kendradi/Drigdasa/Shoola/Yogini/Tribhagi, AL/A2–A11/UL…
     "include_extended_metrics": True,
 }
 
-chart = generate_chart(birth, config_path="配置/jhora.ini")
+chart = generate_chart(birth, config_path="config/jhora.ini")
 print(chart["vedic"]["planet_longitudes"])
 print(chart["vedic"]["panchanga"]["tithi"])
 print(chart["vargas"]["Moon"]["D9"])
@@ -181,11 +137,12 @@ print(chart["vedic"]["aux_markers"]["A2"])
 python -m pytest jhora_replication/tests
 ```
 
-- Core JHora comparison tests use samples under `cases/` (and `cases/pdf_metrics_txt/` for PDF-linked charts).
+- Core JHora comparison tests use samples under `cases/case1.txt` … `case10.txt`.
 - Formal acceptance checks live in `jhora_replication/tests/test_formal_acceptance.py`.
 - Formal numeric thresholds are centralized at the top of that file, as required by section 9.4 of the acceptance specification.
 - Extended-metric tests live in `jhora_replication/tests/test_bhava_bala_dasa_extensions.py`.
-- Rebuild PDF metric extracts: `python scripts/extract_pdf_metrics.py`.
+- Arudha rule tests live in `jhora_replication/tests/test_aux_marker_rules.py`.
+- Rebuild PDF metric extracts (if needed): `python scripts/extract_pdf_metrics.py`.
 
 ## Project Layout
 
@@ -194,7 +151,7 @@ python -m pytest jhora_replication/tests
 | `jhora_replication/engine.py` | Main chart generation entry point |
 | `jhora_replication/bala.py` | Bhava Bala (Dig / Lord / Drig / total) |
 | `jhora_replication/dasa_ext.py` | Kendradi, Drigdasa, Shoola, Niryana Shoola, Yogini, Tribhagi |
-| `jhora_replication/aux_markers.py` | A2–A11, UL, SL, BB, PP |
+| `jhora_replication/aux_markers.py` | AL, A2–A11, UL, SL, BB, PP |
 | `jhora_replication/panchanga.py` | Birth Tithi, Nakshatra, Yoga, and Karana |
 | `jhora_replication/varga.py` | JHora-configured divisional chart methods and placements |
 | `jhora_replication/config.py` | Runtime configuration loading |
@@ -202,9 +159,8 @@ python -m pytest jhora_replication/tests
 | `jhora_replication/postprocess.py` | Result normalization after calculation |
 | `jhora_replication/tests/` | Pytest regression tests |
 | `scripts/extract_pdf_metrics.py` | Extract metrics from `cases/*.pdf` |
-| `配置/jhora.ini` | Default JHora-style configuration |
-| `cases/` | Local Jagannatha Hora comparison exports |
-| `cases/pdf_metrics_txt/` | PDF-linked full texts and pure metric extracts |
+| `config/jhora.ini` | Default JHora-style configuration |
+| `cases/` | Versioned Jagannatha Hora comparison exports (`case1.txt` … `case10.txt`) |
 
 ## License
 

@@ -9,7 +9,7 @@ import pytest
 from jhora_replication.engine import generate_chart
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
-CONFIG_PATH = PROJECT_ROOT / "配置" / "jhora.ini"
+CONFIG_PATH = PROJECT_ROOT / "config" / "jhora.ini"
 
 def test_tajaka_solar_motion_and_sidereal_year(birth_data):
     """Verify Tajaka post‑process adds the expected fields.
