@@ -107,6 +107,27 @@ def merge_markers_into_longitudes(
             planet_longitudes[key] = markers[key]
 
 
+def arudha_signs(
+    longitudes: Mapping[str, float], *, nodes_in_arudhas: bool,
+    houses_from_nodes_reversed: bool,
+) -> dict[str, int]:
+    """传统盘图按星座计数，仅返回盘图能核对的星座。"""
+    asc = int(longitudes["Lagna"] // 30)
+    result = {}
+    for offset, marker in enumerate(_MARKER_ORDER[:12]):
+        sign = (asc + offset) % 12
+        lord = _SIGN_LORDS_TRAD[sign]
+        if nodes_in_arudhas and sign in (7, 10):
+            lord = _select_node_colord_lord(
+                sign, longitudes, houses_from_nodes_reversed=houses_from_nodes_reversed,
+            )
+        projected = (2 * int(longitudes[_PLANET_KEYS[lord]] // 30) - sign) % 12
+        if (projected - sign) % 6 == 0:
+            projected = (projected + 9) % 12
+        result[marker] = projected
+    return result
+
+
 def _degree_bhava_arudhas(
     lagna: float,
     planet_longitudes: Mapping[str, float],
@@ -226,12 +247,16 @@ def _select_node_colord_lord(
             traditional if traditional_aspects > node_aspects else node
         )
 
-    traditional_dignity = int(
+    # 共主比较的这一步只判断擢升。入庙的枚举值更大，不能据此判强。
+    traditional_exalted = (
         const.house_strengths_of_planets[traditional][traditional_house]
+        == const._EXALTED_UCCHAM
     )
-    node_dignity = int(const.house_strengths_of_planets[node][node_house])
-    if traditional_dignity != node_dignity:
-        return int(traditional if traditional_dignity > node_dignity else node)
+    node_exalted = (
+        const.house_strengths_of_planets[node][node_house] == const._EXALTED_UCCHAM
+    )
+    if traditional_exalted != node_exalted:
+        return int(traditional if traditional_exalted else node)
 
     def modality_rank(house: int) -> int:
         if house in const.dual_signs:

@@ -1,0 +1,2 @@
+# Legacy Delta Cancri, ICRS (Hipparcos), with a distinct lookup name.
+JHora8Asellus,deCnc,ICRS,08,44,41.0996,+18,09,15.511,-17.10,-228.46,17.14,23.97,3.94,18,2027

@@ -164,13 +164,12 @@ def apply_postprocess(chart: Dict[str, Any], cfg: Mapping[str, Any]) -> PostProc
         return c
 
     def _handle_upagrahas_shared(c: Dict[str, Any]) -> Dict[str, Any]:
-        """计算共享的 Upagraha（Mandi、Gulika）位置，并缓存结果。"""
-        if not c.get('_upagrahas_done'):
-            up = c.setdefault('upagrahas', {})
-            sun_lon = c.get('sun_longitude', 0)
-            up['Mandi'] = (sun_lon + 90) % 360
-            up['Gulika'] = (sun_lon + 180) % 360
-            c['_upagrahas_done'] = True
+        """将引擎计算的 Maandi 和 Gulika 同步到兼容字段。"""
+        positions = c.get("vedic", {}).get("planet_longitudes", {})
+        if "Maandi" in positions and "Gulika" in positions:
+            c.setdefault("upagrahas", {}).update(
+                Mandi=positions["Maandi"], Gulika=positions["Gulika"]
+            )
         return c
 
     def _handle_mandi(c: Dict[str, Any]) -> Dict[str, Any]:
@@ -210,22 +209,13 @@ def apply_postprocess(chart: Dict[str, Any], cfg: Mapping[str, Any]) -> PostProc
 
     # 新增处理：Shadbala
     def _handle_shadbala(c: Dict[str, Any]) -> Dict[str, Any]:
-        # 这里使用占位值，实际实现可调用 jhora 的 Shadbala 计算函数。
-        c['shadbala'] = {
-            'Sun': 0,
-            'Moon': 0,
-            'Mars': 0,
-            'Mercury': 0,
-            'Jupiter': 0,
-            'Venus': 0,
-            'Saturn': 0,
-        }
+        c.setdefault('shadbala', c.get('vedic', {}).get('shadbala', {}))
         _record(Flag.SHADBALA, 'shadbala')
         return c
 
-    # 新增处理：Vimsopaka（简单占位）
+    # 分盘评分已经由排盘入口计算，保留完整结果。
     def _handle_vimsopaka(c: Dict[str, Any]) -> Dict[str, Any]:
-        c['vimsopaka'] = {}
+        c.setdefault('vimsopaka', c.get('vedic', {}).get('vimsopaka', {}))
         _record(Flag.VIMSOPAKA, 'vimsopaka')
         return c
 

@@ -10,6 +10,7 @@ import pytest
 from jhora_replication.ephemeris import (
     EphemerisConfigurationError,
     configure_ephemeris,
+    jhora8_delta_t_override,
     jhora8_delta_t_seconds,
     restore_ephemeris_state,
 )
@@ -120,3 +121,24 @@ def test_jhora8_delta_t_is_a_version_rule_not_a_sample_rule() -> None:
 
     assert 74.2 <= value_2022 <= 74.4
     assert value_2023 > value_2022
+
+
+@pytest.mark.parametrize(
+    "year,seconds",
+    [
+        (1800, 13.70 - 0.000091 * 0.2 * 155**2),
+        (1898, -4.66 - 0.000091 * 0.2 * 57**2),
+        (1900, -2.72 - 0.000091 * 0.2 * 55**2),
+        (2000, 63.83),
+        (2016, 68.01),
+        (2019, 69.50),
+    ],
+)
+def test_jhora8_delta_t_table_and_transition(year, seconds):
+    jd = 2451545 + (year - 2000) * 365.2425
+    assert jhora8_delta_t_override(jd) == pytest.approx(seconds, abs=1e-8)
+    assert jhora8_delta_t_override(jd + 1e-5) == pytest.approx(seconds, abs=1e-6)
+    if year == 1800:
+        assert jhora8_delta_t_override(jd - 1) is None
+    else:
+        assert jhora8_delta_t_override(jd - 1e-5) == pytest.approx(seconds, abs=1e-6)

@@ -10,20 +10,35 @@ keywords = ["astrology", "jagannatha", "hora", "chart", "python"]
 authors = [{name = "Zhao Wentao", email = "zhao@example.com"}]
 requires-python = ">=3.10"
 license = {text = "MIT"}
-license-files = ["LICENSE"]
 readme = {file = "README.md", content-type = "text/markdown; charset=utf-8"}
 
-# 项目相关链接，有助于用户快速访问源码和文档
+# PyJHora 4.8.7 未在包元数据中声明计算模块导入的依赖。
+dependencies = [
+    "PyJHora==4.8.7",
+    "pyswisseph>=2.10,<3",
+    "python-dateutil>=2.8,<3.0",
+    "numpy",
+    "geocoder",
+    "geopy",
+    "pytz",
+    "timezonefinder",
+    "requests",
+    "tzdata; sys_platform == 'win32'",
+]
+
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Development Status :: 4 - Beta",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
 [project.urls]
 Homepage = "https://github.com/yourusername/jhora_replication"
 Documentation = "https://github.com/yourusername/jhora_replication#readme"
 Source = "https://github.com/yourusername/jhora_replication"
-
-# 精确的依赖版本范围，防止主版本升级导致不兼容
-dependencies = [
-    "PyJHora>=4.8.7,<5.0",
-    "python-dateutil>=2.8,<3.0"
-]
 
 [project.optional-dependencies]
 # 开发环境依赖
@@ -36,16 +51,8 @@ dev = [
 # 测试相关依赖，符合常见命名约定
 test = [
     "pytest>=7.0",
-    "hypothesis>=6.0"
-]
-
-classifiers = [
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
-    "Development Status :: 4 - Beta",
-    "Topic :: Software Development :: Libraries :: Python Modules",
+    "hypothesis>=6.0",
+    "PyMuPDF>=1.24,<2",
 ]
 
 [project.scripts]
@@ -59,3 +66,6 @@ zip-safe = false
 where = ["."]
 include = ["jhora_replication*"]
 exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+jhora_replication = ["data/sefstars.txt"]

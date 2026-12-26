@@ -54,7 +54,7 @@ NAKSHATRA_NAMES = (
     "Moola",
     "Poorvashadha",
     "Uttarashadha",
-    "Sravana",
+    "Sravanam",
     "Dhanishta",
     "Satabhisha",
     "Poorvabhadra",

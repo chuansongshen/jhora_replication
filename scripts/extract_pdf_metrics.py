@@ -2,7 +2,7 @@
 """从案例 PDF 抽取 Bhava Bala / Dasa 扩展 / 辅助标记，写入对应 txt。
 
 默认扫描 ``cases/`` 与 ``case1/`` 下的 ``*.pdf``，输出写到 PDF 所在目录：
-  - ``{stem}.txt``：完整参考文本（若已存在则合并指标段）
+  - ``{stem}.txt``：仅在已有完整导出文本时更新指标段
   - ``{stem}_metrics_extract.txt``：纯指标抽取
 
 用法:
@@ -18,10 +18,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-try:
-    import fitz  # PyMuPDF
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("需要安装 PyMuPDF: pip install pymupdf") from exc
+import pymupdf as fitz
 
 HOUSE_ORD = [
     "1st", "2nd", "3rd", "4th", "5th", "6th",
@@ -245,41 +242,161 @@ def extract_chart_markers(page) -> list[str]:
     return lines
 
 
+def _position_lines(page) -> list[str]:
+    """只取首页右栏，避免左栏的日期和历法文字混进星位表。"""
+    right = [(y, x, t) for y, x, t in page_words(page) if x >= page.rect.width / 2 - 1]
+    positions = []
+    for _, cells in cluster_rows(right, tol=2.0):
+        line = " ".join(row_texts(cells))
+        if line.startswith("Body ") and "Longitude" in line:
+            positions.append(line)
+        elif positions and "'" in line and '"' in line:
+            positions.append(line)
+        if line.startswith("Sree Lagna "):
+            break
+    return positions
+
+
 def extract_body_special_lagnas(page) -> str:
-    rows = cluster_rows(page_words(page), tol=2.0)
-    lines = []
-    for _y, cells in rows:
-        texts = row_texts(cells)
-        joined = " ".join(texts)
-        if "'" not in joined:
-            continue
-        if any(
-            k in joined
-            for k in (
-                "Sree Lagna",
-                "Bhava Lagna",
-                "Hora Lagna",
-                "Ghati Lagna",
-                "Vighati Lagna",
-                "Varnada Lagna",
-            )
-        ):
-            lines.append(joined)
-        if texts and texts[0] == "Lagna" and "Longitude" not in joined:
-            lines.append(joined)
+    lines = [line for line in _position_lines(page) if "Lagna" in line]
     if not lines:
         return ""
-    return "Special Lagna / related body longitudes (from PDF page 1):\n\n" + "\n".join(lines) + "\n"
+    return "Special Lagna / related body longitudes (from PDF page 1):\n\n" + "\n".join(
+        lines
+    )
+
+
+def extract_birth_and_positions(page) -> str:
+    """读取 JHora 报告首页左右两栏，保留原始星位精度和时区方向。"""
+    text = page.get_text()
+    header = re.search(
+        r"^([A-Za-z]+ \d{1,2}, \d{4})\s*\n"
+        r"(\d{1,2}:\d{2}:\d{2}) \((\d+:\d{2})(:\d{2})? (East|West) of GMT\)\s*\n"
+        r"""(\d+ [EW] \d+' \d+", \d+ [NS] \d+' \d+")""",
+        text,
+        re.MULTILINE,
+    )
+    if header is None:
+        raise ValueError("无法识别 PDF 首页的出生日期、时间、时区或坐标")
+    date, time, offset, seconds, direction, coords = header.groups()
+    positions = _position_lines(page)
+    if len(positions) < 2:
+        raise ValueError("PDF 首页缺少星位表")
+    calendar = re.search(r"^Lunar day: .*\nNakshatra: .*\n.* Hora$", text, re.MULTILINE)
+    if calendar is None:
+        raise ValueError("PDF 首页缺少出生历法信息")
+    return (
+        f"Date: {date}\nTime: {time}\n"
+        f"Time Zone: {offset}{seconds or ':00'} ({direction} of GMT)\n"
+        f"Place: {coords}\n\n{calendar.group()}\n\n" + "\n".join(positions) + "\n"
+    )
+
+
+def _chart_placements(doc) -> dict[str, dict[str, str]]:
+    """按 JHora 南印度盘的固定格位读取星座，保留分盘标题中的算法变体。"""
+    grid = (
+        ("Pi", "Ar", "Ta", "Ge"),
+        ("Aq", None, None, "Cn"),
+        ("Cp", None, None, "Le"),
+        ("Sg", "Sc", "Li", "Vi"),
+    )
+    labels = re.compile(r"A1[01]|A[2-9]|AL|UL|As|Su|Mo|Ma|Me|Ju|Ve|Sa|Ra|Ke")
+    charts = {}
+    for index in (0, *range(8, len(doc))):
+        spans = [
+            (*span["origin"], span["text"].strip())
+            for block in doc[index].get_text("dict")["blocks"]
+            for line in block.get("lines", [])
+            for span in line["spans"]
+        ]
+        for anchor_x, anchor_y, label in spans:
+            if label != "Natal Chart":
+                continue
+            # 相对标题基线定位左上角。每格 36 × 34.4 pt，读取文字起点，
+            # 避免相邻标记或逆行括号被 PDF 的分词规则合并。
+            left, top = anchor_x - 34.5, anchor_y - 24
+            width, height = 36, 34.4
+            # Microsoft Print to PDF 的大盘每格约 59.2 × 56.5 pt。
+            # 页内两盘的标题间距随打印版式变化，不能直接复用小盘坐标。
+            if any(
+                other == "Natal Chart" and abs(y - anchor_y) < 1
+                and abs(x - anchor_x) > 260 for x, y, other in spans
+            ):
+                left, top = anchor_x - 100, anchor_y - 70
+                width, height = 59.2, 56.5
+            title = None
+            signs = {}
+            for x, y, text in spans:
+                col = int((x - left) // width)
+                row = int((y - top) // height)
+                if not (0 <= row < 4 and 0 <= col < 4):
+                    continue
+                if text == "Rasi" or text.startswith("D-"):
+                    title = text
+                    continue
+                sign = grid[row][col]
+                if sign:
+                    for token in labels.findall(text):
+                        if token in signs:
+                            raise ValueError(f"第 {index + 1} 页盘图标记重复: {token}")
+                        signs[token] = sign
+            if not title or title in charts:
+                raise ValueError(f"第 {index + 1} 页盘图标题缺失或重复: {title}")
+            charts[title] = signs
+    return charts
+
+
+def extract_case_reference(pdf_path: Path) -> tuple[str, dict[str, dict[str, str]]]:
+    """仅为对照测试拼接 PDF 实际打印的字段，不补造完整文本缺失的指标。"""
+    with fitz.open(pdf_path) as doc:
+        page_two = doc[1].get_text()
+        states = re.search(r"Planet\s+Age\s+Alertness", page_two)
+        if states is None:
+            raise ValueError(f"{pdf_path.name} 第 2 页缺少行星状态表")
+        text = "\n".join(
+            (
+                extract_birth_and_positions(doc[0]),
+                page_two.partition("House")[0],
+                page_two[states.start():],
+                extract_dasa_page_sections(
+                    doc[0],
+                    [("Vimsottari Dasa", "Vimsottari Dasa ():", [])],
+                ),
+                extract_dasa_page_sections(
+                    doc[2],
+                    [
+                        (
+                            "Ashtottari Dasa",
+                            "Ashtottari Dasa:",
+                            ["Kalachakra", "Moola Dasa"],
+                        ),
+                        ("Kalachakra Dasa", "Kalachakra Dasa:", ["Moola Dasa"]),
+                        ("Moola Dasa", "Moola Dasa:", []),
+                    ],
+                ),
+                extract_dasa_page_sections(
+                    doc[3],
+                    [
+                        ("Narayana Dasa", "Narayana Dasa:", ["Sudasa"]),
+                        ("Sudasa", "Sudasa:", []),
+                    ],
+                ),
+                _extract_metrics(doc, pdf_path, include_lagnas=False),
+            )
+        )
+        return text, _chart_placements(doc)
 
 
 def extract_all(pdf_path: Path) -> str:
-    doc = fitz.open(pdf_path)
-    parts: list[str] = [f"# Extracted metrics from {pdf_path.name}", ""]
+    with fitz.open(pdf_path) as doc:
+        return _extract_metrics(doc, pdf_path)
 
+
+def _extract_metrics(doc, pdf_path: Path, *, include_lagnas: bool = True) -> str:
+    parts: list[str] = [f"# Extracted metrics from {pdf_path.name}", ""]
     p0 = doc[0]
-    body_spec = extract_body_special_lagnas(p0)
-    if body_spec:
-        parts.append(body_spec)
+    if include_lagnas:
+        parts.extend([extract_body_special_lagnas(p0), ""])
 
     marker_lines: list[str] = []
     ml = extract_chart_markers(p0)
@@ -369,32 +486,22 @@ def merge_into_txt(txt_path: Path, metrics: str) -> str:
     section_header = "\n\n" + "=" * 72 + "\n" + SECTION_TITLE + "\n" + "=" * 72 + "\n\n"
 
     if not txt_path.exists():
-        content = (
-            f"# Auto-generated reference extract for {txt_path.stem}\n"
-            f"# Source: {txt_path.stem}.pdf\n"
-            + section_header
-            + metrics
-        )
-        txt_path.write_text(content, encoding="utf-8")
-        return f"created {txt_path.name}"
+        return f"no full reference for {txt_path.name}, kept metrics separate"
 
-    original = txt_path.read_text(encoding="utf-8", errors="replace")
+    original = txt_path.read_text(encoding="utf-8")
+    if not all(
+        re.search(rf"(?m)^{field}:\s+\S", original)
+        for field in ("Date", "Time", "Time Zone", "Place")
+    ):
+        raise ValueError(f"{txt_path} 不是完整参考文本，拒绝覆盖")
     if SECTION_TITLE in original:
         idx = original.index(SECTION_TITLE)
-        start = original.rfind("=" * 10, 0, idx)
+        start = original.rfind("=" * 72, 0, idx)
         if start == -1:
             start = idx
         prefix = original[:start].rstrip() + "\n"
         txt_path.write_text(prefix + section_header + metrics, encoding="utf-8")
         return f"replaced prior extract section in {txt_path.name}"
-
-    m = re.search(r"(?m)^House\s*\|?\s*Bhava Bala", original)
-    if m:
-        tail = original[m.start() :]
-        if "Lagna Kendradi" in tail or "Drigdasa" in tail or len(tail) < 20000:
-            prefix = original[: m.start()].rstrip() + "\n"
-            txt_path.write_text(prefix + section_header + metrics, encoding="utf-8")
-            return f"replaced trailing Bhava/Dasa block in {txt_path.name}"
 
     txt_path.write_text(original.rstrip() + "\n" + section_header + metrics, encoding="utf-8")
     return f"appended metrics to {txt_path.name}"
@@ -432,6 +539,8 @@ def process_pdf(
         print(f"  wrote {sidecar}")
 
     txt_path = output_dir / f"{pdf_path.stem}.txt"
+    if not write_sidecar and not txt_path.exists():
+        raise ValueError(f"{txt_path} 不存在，无法仅合并指标")
     status = merge_into_txt(txt_path, metrics)
     print(f"  {status} -> {txt_path}")
 

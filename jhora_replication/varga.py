@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import logging
 import math
+from bisect import bisect_right
+from fractions import Fraction
 from typing import Any, Mapping
+
+from .planet_states import PLANETS, dignity, is_home, relationships
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +62,40 @@ _PREFERENCE_METHODS: Mapping[int, tuple[str, Mapping[int, int]]] = {
 }
 
 
+# Chandra Kala Nadi 取十六分盘全部不同的分界。先按有理数去重，再转为黄经。
+_NADI_STARTS = tuple(map(float, sorted({
+    Fraction(30 * i, factor)
+    for factor in (1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60)
+    for i in range(factor)
+})))
+
+
+def varnada_sign(asc: int, hora: int, offset: int) -> int:
+    """奇座从白羊顺数，偶座从双鱼逆数。同向相加，反向取差。"""
+    lagna, hora = (asc + offset) % 12, (hora + offset) % 12
+    a = lagna + 1 if lagna % 2 == 0 else 12 - lagna
+    h = hora + 1 if hora % 2 == 0 else 12 - hora
+    count = a + h if lagna % 2 == hora % 2 else abs(a - h)
+    return (count - 1 if lagna % 2 == 0 else -count) % 12
+
+
+def nadyamsa(longitudes: Mapping[str, float]) -> dict[str, dict[str, int]]:
+    """D150 专表的 Division 和 Index，独立于通用等分盘的星座。"""
+    divisions = {k: bisect_right(_NADI_STARTS, v % 30) for k, v in longitudes.items()}
+    for offset in range(12):
+        key = "Varnada Lagna" if offset == 0 else f"V{offset + 1}"
+        if key in divisions:
+            divisions[key] = 1 + varnada_sign(
+                divisions["Lagna"] - 1, divisions["Hora Lagna"] - 1, offset,
+            )
+    result = {}
+    for key, division in divisions.items():
+        modality = int(longitudes[key] // 30) % 3
+        index = (division, 151 - division, (division + 74) % 150 + 1)[modality]
+        result[key] = {"division": division, "index": index}
+    return result
+
+
 def _method_for_factor(factor: int, cfg: Any) -> int:
     preference = _PREFERENCE_METHODS.get(factor)
     if preference is None:
@@ -78,6 +116,7 @@ def compute_vargas(
     *,
     charts_mod: Any,
     sign_abbr: tuple[str, ...],
+    traditional: bool = False,
 ) -> dict[str, dict[str, dict[str, Any]]]:
     """计算全部已配置分盘，并保留分盘内经度与所用方法。"""
     positions = []
@@ -93,7 +132,7 @@ def compute_vargas(
 
     result = {body: {} for body in planet_longitudes}
     for factor in VARGA_FACTORS:
-        method = _method_for_factor(factor, cfg)
+        method = 1 if traditional else _method_for_factor(factor, cfg)
         try:
             divided = charts_mod.divisional_positions_from_rasi_positions(
                 positions,
@@ -114,4 +153,52 @@ def compute_vargas(
                 "rasi": sign_abbr[sign_index],
                 "method": method,
             }
+    return result
+
+
+def compute_vimsopaka(
+    longitudes: Mapping[str, float],
+    vargas: Mapping[str, Any],
+    *,
+    from_rasi: bool,
+) -> dict[str, dict[int, list[Any]]]:
+    """复用当前 INI 的落座，返回各星的有利分盘数、名称、20 分制加权分。"""
+    from jhora import const
+
+    methods = {
+        "shadvarga": const.shadvarga_amsa_vimsopaka,
+        "sapthavarga": const.sapthavarga_amsa_vimsopaka,
+        "dhasavarga": const.dhasavarga_amsa_vimsopaka,
+        "shodhasavarga": const.shodhasa_varga_amsa_vimsopaka,
+    }
+    signs = {1: [int(longitudes[name] // 30) for name in PLANETS]}
+    for factor in set().union(*methods.values()) - {1}:
+        signs[factor] = [
+            int(vargas[name][f"D{factor}"]["longitude"] // 30) for name in PLANETS
+        ]
+
+    result = {}
+    for method, weights in methods.items():
+        scores = {}
+        for planet in range(len(PLANETS)):
+            favorable = []
+            total = 0.0
+            for factor, weight in weights.items():
+                sign = signs[factor][planet]
+                if (
+                    sign == const.moola_trikona_of_planets[planet]
+                    or is_home(planet, sign, const)
+                    or dignity(planet, sign, const) == 1
+                ):
+                    favorable.append(f"D{factor}")
+                owner = const.house_owners[sign]
+                if owner == planet:
+                    points = 20
+                else:
+                    chart = signs[1] if from_rasi else signs[factor]
+                    _, compound = relationships(planet, owner, chart, const)
+                    points = const.vimsopaka_bala_scores[compound]
+                total += weight * points
+            scores[planet] = [len(favorable), "/".join(favorable), total / 20]
+        result[method] = scores
     return result

@@ -1,22 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Unit tests for Shadbala, Vimsopaka, and extra Dasa calculations.
-
-The tests verify that ``engine.generate_chart`` returns values identical to the
-underlying PyJHora library functions. Because the engine simply forwards the
-calculations, we assert that the absolute difference is less than a tiny epsilon
-(1e-6). Two sample birth records are used (taken from ``zhao.txt`` and the
-configuration summary) to exercise the calculations across different dates and
-time‑zones.
-"""
+"""行星强度、配置分盘评分和扩展大运的回归测试。"""
 
 import math
 import re
+
 import pytest
+from jhora import const, utils
+from jhora.horoscope.chart import house, strength as strength_mod
+from jhora.panchanga import drik
 
 from jhora_replication import bala, engine
+from jhora_replication.planet_states import d1_positions
 from jhora_replication.tests import test_bhava_bala_dasa_extensions as metrics
-from jhora.horoscope.chart import charts, strength as strength_mod
-from jhora.panchanga import drik
+from jhora_replication.tests import test_jhora_samples as samples
+
 
 # Helper to build the birth_data dict expected by ``generate_chart``
 def build_birth_data(date_str: str, time_str: str, tz: float, lat: float, lon: float, ayanamsa: float | None = None):
@@ -192,7 +189,7 @@ def test_cheshta_bala_wraps_angles_and_restores_moon_value():
 
 
 def test_cheshta_bala_uses_jhora_linear_mean_longitude() -> None:
-    """JHora 的五星均值经度使用 1900 年基准线性推算，不使用查表近似。"""
+    """保留原 PyJHora 近似值作对照，用原版两列 Phala 检查火星运动力。"""
     birth = metrics._parse_birth_data(metrics._full_path("case8.txt"))
     date_parts = tuple(map(int, birth["date"].split("-")))
     time_parts = tuple(map(int, birth["time"].split(":")))
@@ -204,9 +201,15 @@ def test_cheshta_bala_uses_jhora_linear_mean_longitude() -> None:
         jd=jd - birth["timezone"] / 24.0,
     )
 
+    baseline = strength_mod._cheshta_bala_new(jd, place, use_epoch_table=False)
+    assert baseline[const.MARS_ID] == pytest.approx(22.34, abs=0.01)
     values = bala._jhora_cheshta_bala(jd, place, strength_mod=strength_mod)
-
-    assert values[strength_mod.const.MARS_ID] == pytest.approx(22.34, abs=0.01)
+    mars = drik.dhasavarga(jd, place, divisional_chart_factor=1)[const.MARS_ID][1]
+    uccha = abs(mars[0] * 30 + mars[1] - 118) / 3
+    motion = values[const.MARS_ID]
+    # case8.txt 中的 IshtaPhala、KashtaPhala 对同一运动力提供两项独立约束。
+    assert math.sqrt(uccha * motion) == pytest.approx(18.67, abs=0.005)
+    assert math.sqrt((60 - uccha) * (60 - motion)) == pytest.approx(40.87, abs=0.005)
 
 
 def test_sthana_bala_uses_jhora_configured_sapta_varga_methods():
@@ -478,6 +481,7 @@ def test_shadbala_consistency(birth_data):
         jd,
         place,
         strength_mod=strength_mod,
+        rasi_positions=d1_positions(chart["vedic"]["planet_longitudes"]),
         varga_methods={2: 1, 3: 5, 7: 2, 9: 1, 12: 1, 30: 1},
     )
     # expected is a list where index 6 holds the total sum, index 8 the strength ratio list
@@ -500,30 +504,72 @@ def test_shadbala_consistency(birth_data):
         for key, exp_val in vals.items():
             assert math.isclose(shadbala_chart[p][key], exp_val, rel_tol=_EPS, abs_tol=_EPS)
 
+
+def _compound_matrix(placements):
+    positions = [[i, (sign, 0)] for i, sign in enumerate(placements)]
+    houses = utils.get_house_planet_list_from_planet_positions(positions)
+    return house._get_compound_relationships_of_planets(houses)
+
+
 @pytest.mark.parametrize("birth_data", SAMPLES)
 def test_vimsopaka_consistency(birth_data):
     chart = engine.generate_chart(birth_data)
-    vimsopaka_chart = chart.get("vimsopaka", {})
-    # Convert ISO strings to tuple format required by julian_day_number
-    date_parts = tuple(map(int, birth_data["date"].split('-')))
-    time_parts = tuple(int(p) for p in birth_data["time"].split(':'))
-    jd = drik.utils.julian_day_number(date_parts, time_parts)
-    place = drik.Place("tmp", birth_data["lat"], birth_data["lon"], birth_data["timezone"])
-    # Expected Vimsopaka components from PyJHora
-    expected = {
-        "shadvarga": charts.vimsopaka_shadvarga_of_planets(jd, place),
-        "sapthavarga": charts.vimsopaka_sapthavarga_of_planets(jd, place),
-        "dhasavarga": charts.vimsopaka_dhasavarga_of_planets(jd, place),
-        "shodhasavarga": charts.vimsopaka_shodhasavarga_of_planets(jd, place),
+    assert chart["vimsopaka"] == chart["vedic"]["vimsopaka"]
+    weights = {
+        "shadvarga": const.shadvarga_amsa_vimsopaka,
+        "sapthavarga": const.sapthavarga_amsa_vimsopaka,
+        "dhasavarga": const.dhasavarga_amsa_vimsopaka,
+        "shodhasavarga": const.shodhasa_varga_amsa_vimsopaka,
     }
-    for key in expected:
-        assert key in vimsopaka_chart
-        for planet, exp_item in expected[key].items():
-            assert planet in vimsopaka_chart[key]
-            chart_item = vimsopaka_chart[key][planet]
-            assert exp_item[0] == chart_item[0]
-            assert exp_item[1] == chart_item[1]
-            assert math.isclose(exp_item[2], chart_item[2], rel_tol=_EPS, abs_tol=_EPS)
+    names = samples.MAIN_BODIES[1:]
+    signs = tuple(samples.SIGN_BASE)
+    for method, factors in weights.items():
+        expected = [0.0] * 9
+        favorable = [[] for _ in names]
+        for factor, weight in factors.items():
+            placements = [
+                signs.index(
+                    chart["vedic"]["body_details"][name]["rasi"]
+                    if factor == 1 else chart["vargas"][name][f"D{factor}"]["rasi"]
+                )
+                for name in names
+            ]
+            # 交换交点位置，独立用 PyJHora 的整盘矩阵取 Ketu 的关系。
+            matrix = _compound_matrix(placements)
+            swapped = _compound_matrix(placements[:7] + placements[7:][::-1])
+            matrix[8] = swapped[7]
+            for p, sign in enumerate(placements):
+                owner = const.house_owners[sign]
+                rel = matrix[p][owner]
+                points = 20 if p == owner else const.vimsopaka_bala_scores[rel]
+                expected[p] += points * weight / 20
+                if p < 7:
+                    good = const.house_strengths_of_planets[p][sign] > const._FRIEND
+                else:
+                    good = sign in ({1, 5, 10} if p == 7 else {7, 11})
+                if good:
+                    favorable[p].append(f"D{factor}")
+        rows = chart["vimsopaka"][method]
+        assert set(rows) == set(range(9))
+        for p, (count, divisions, score) in rows.items():
+            assert (count, divisions) == (len(favorable[p]), "/".join(favorable[p]))
+            assert score == pytest.approx(expected[p], abs=_EPS, rel=_EPS)
+
+
+def test_vimsopaka_recomputes_temporary_relationships_per_division(tmp_path):
+    path = tmp_path / "alternate.ini"
+    config = samples.CONFIG_PATH.read_text(encoding="utf-8")
+    path.write_text(
+        config.replace("CompoundRelationshipsFromRasi=0", "CompoundRelationshipsFromRasi=1"),
+        encoding="utf-8",
+    )
+    birth = metrics._parse_birth_data(metrics._full_path("case2.txt"))
+    chart = engine.generate_chart(birth)
+    alternate = engine.generate_chart(birth, path)
+    assert chart["vimsopaka"]["shadvarga"][8][2] == 9.50
+    assert chart["vimsopaka"]["shadvarga"] != alternate["vimsopaka"]["shadvarga"]
+    assert chart["vargas"] == alternate["vargas"]
+
 
 @pytest.mark.parametrize("birth_data", SAMPLES)
 def test_extra_dasa_consistency(birth_data):

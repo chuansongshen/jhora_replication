@@ -24,10 +24,6 @@ def _discover_case_samples(case_dir: Path) -> list[str]:
 
 # 统一样本布局：cases/case1.txt … cases/caseN.txt
 SAMPLES = _discover_case_samples(CASE_DIR)
-# case1–10：真交点（与导出文本一致；含新接入的 case8–10）
-SAMPLE_TRUE_NODES: dict[str, bool] = {
-    f"case{i}.txt": True for i in range(1, 11)
-}
 # 当前 case1–10 与 jhora.ini 分盘/特殊 Lagna 一致，无配置无效集
 SUN_BASED_SPECIAL_LAGNA_CONFIG_INVALID: set[str] = set()
 
@@ -85,6 +81,11 @@ SPHUTAS = [
     "Kshetra Sphuta",
     "Beeja Sphuta",
     "TriSphuta",
+    "ChatusSphuta",
+    "PanchaSphuta",
+    "Mrityu Sphuta",
+    "Sookshma TriSphuta",
+    "Yogi Sphuta",
 ]
 ASHTAKAVARGA_ROWS = {
     "As": "Lagna",
@@ -96,6 +97,7 @@ ASHTAKAVARGA_ROWS = {
     "Ve": "Venus",
     "Sa": "Saturn",
 }
+CHART_BODY_NAMES = {**ASHTAKAVARGA_ROWS, "Ra": "Rahu", "Ke": "Ketu"}
 SIGN_BASE = {
     "Ar": 0,
     "Ta": 30,
@@ -114,8 +116,12 @@ SIGN_BASE = {
 
 def _parse_birth_data(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
-    date_text = re.search(r"^Date:\s+(.+)$", text, re.MULTILINE).group(1).strip()
-    time_text = re.search(r"^Time:\s+(.+)$", text, re.MULTILINE).group(1).strip()
+    date_match = re.search(r"^Date:\s+(.+)$", text, re.MULTILINE)
+    time_match = re.search(r"^Time:\s+(.+)$", text, re.MULTILINE)
+    if not date_match or not time_match:
+        raise ValueError(f"{path} 缺少出生日期或时间，不是完整案例")
+    date_text = date_match.group(1).strip()
+    time_text = time_match.group(1).strip()
     hour, minute, second = [int(part) for part in time_text.split(":")]
     place = re.search(
         r'^Place:\s+(\d+)\s+([EW])\s+(\d+)\'\s+(\d+)"\s*,\s*'
@@ -162,7 +168,6 @@ def _parse_birth_data(path: Path) -> dict:
             + int(ayanamsa_match.group(2)) / 60
             + float(ayanamsa_match.group(3)) / 3600
         )
-    sample_id = path.name
     return {
         "date": date.strftime("%Y-%m-%d"),
         "time": f"{hour:02d}:{minute:02d}:{second:02d}",
@@ -171,7 +176,6 @@ def _parse_birth_data(path: Path) -> dict:
         "lon": lon,
         "altitude": 0,
         "ayanamsa": ayanamsa,
-        "true_nodes": SAMPLE_TRUE_NODES.get(sample_id, False),
         # 主回归只比对星位/Vimsottari 等，关闭扩展 Dasa 以保持测试速度
         "include_extended_metrics": False,
     }
@@ -215,10 +219,16 @@ def _parse_reference_longitudes(
     return refs
 
 
+def _disambiguate_yoga(line: str) -> str:
+    if re.match(r"^Yoga Sphuta\s+\d", line):
+        return line.replace("Yoga Sphuta", "Yogi Sphuta", 1)
+    return line
+
+
 def _parse_reference_named_longitudes(path: Path, bodies: list[str]) -> dict[str, float]:
     refs: dict[str, float] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
+        stripped = _disambiguate_yoga(line.strip())
         for body in bodies:
             if body in refs or not stripped.startswith(body):
                 continue
@@ -240,11 +250,13 @@ def _parse_reference_named_longitudes(path: Path, bodies: list[str]) -> dict[str
     return refs
 
 
-def _parse_reference_body_details(path: Path) -> dict[str, dict[str, str]]:
+def _parse_reference_body_details(
+    path: Path, bodies: list[str] = MAIN_BODIES,
+) -> dict[str, dict[str, str]]:
     refs: dict[str, dict[str, str]] = {}
     body_section = False
     for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
+        stripped = _disambiguate_yoga(line.strip())
         if stripped.startswith("Body") and "Longitude" in stripped:
             body_section = True
             continue
@@ -260,15 +272,15 @@ def _parse_reference_body_details(path: Path) -> dict[str, dict[str, str]]:
         )
         if not match:
             continue
-        body = match.group("body").split()[0]
-        if body in MAIN_BODIES and body not in refs:
+        body = re.split(r" \(| - ", match.group("body"))[0].strip()
+        if body in bodies and body not in refs:
             refs[body] = {
                 "nakshatra": match.group("nakshatra"),
                 "pada": match.group("pada"),
                 "rasi": match.group("rasi"),
                 "navamsa": match.group("navamsa"),
             }
-    missing = set(MAIN_BODIES) - set(refs)
+    missing = set(bodies) - set(refs)
     if missing:
         raise ValueError(f"{path.name} 缺少主星座信息: {sorted(missing)}")
     return refs
@@ -288,6 +300,23 @@ def _parse_reference_panchanga(path: Path) -> dict[str, dict[str, str | float | 
         "karana": int(phase // 6.0) + 1,
     }
     result: dict[str, dict[str, str | float | int]] = {}
+    if "Lunar day:" in text:
+        # 报告首页只显示 Tithi 和 Nakshatra 的剩余百分比。
+        calendar = re.search(
+            r"^Lunar day: .*? ((?:Sukla|Krishna) \w+|Amavasya|Pournimasya) "
+            r"\(([\d.]+)% left\)\nNakshatra: (.+?) \(([\d.]+)% left\)\n"
+            r"\w+, (.+?) Yoga, (.+?) Karana,",
+            text,
+            re.MULTILINE,
+        )
+        if calendar is None:
+            raise ValueError(f"{path.name} 缺少 PDF 历法字段")
+        tithi, t_pct, nakshatra, n_pct, yoga, karana = calendar.groups()
+        for key, name in zip(numbers, (tithi, nakshatra, yoga, karana)):
+            result[key] = {"name": name, "number": numbers[key]}
+        result["tithi"]["percent_left"] = float(t_pct)
+        result["nakshatra"]["percent_left"] = float(n_pct)
+        return result
     for key in ("Tithi", "Nakshatra", "Yoga", "Karana"):
         match = re.search(
             rf"^{key}:\s+(.+?)\s+\([A-Za-z]{{2}}\)\s+\(([\d.]+)% left\)$",
@@ -309,18 +338,7 @@ def _parse_reference_varga_placements(path: Path) -> dict[str, dict[str, str]]:
     text = path.read_text(encoding="utf-8")
     border = r"\+-----------------------------------------------\+"
     blocks = re.findall(border + r"\n(.*?)\n" + border, text, re.DOTALL)
-    body_names = {
-        "As": "Lagna",
-        "Su": "Sun",
-        "Mo": "Moon",
-        "Ma": "Mars",
-        "Me": "Mercury",
-        "Ju": "Jupiter",
-        "Ve": "Venus",
-        "Sa": "Saturn",
-        "Ra": "Rahu",
-        "Ke": "Ketu",
-    }
+    body_names = CHART_BODY_NAMES
     signs = ("Ar", "Ta", "Ge", "Cn", "Le", "Vi", "Li", "Sc", "Sg", "Cp", "Aq", "Pi")
     # 南印度式盘的星座位置固定；None 是中间标题区域，不属于宫格。
     slots = (
@@ -355,9 +373,10 @@ def _parse_reference_varga_placements(path: Path) -> dict[str, dict[str, str]]:
     return result
 
 
-def _parse_reference_varga_methods(path: Path) -> dict[str, int]:
+def _parse_reference_varga_methods(text: str | Path) -> dict[str, int]:
     """从 D-N 标题缩写解析该导出实际采用的分盘变体。"""
-    text = path.read_text(encoding="utf-8")
+    if isinstance(text, Path):
+        text = text.read_text(encoding="utf-8")
     matches = re.findall(r"D-(\d+)(?:\s+\(([^)]+)\))?", text)
     variant_methods = {
         (2, "US"): 1,
@@ -379,7 +398,7 @@ def _parse_reference_varga_methods(path: Path) -> dict[str, int]:
             continue
         method = variant_methods.get((factor, variant))
         if method is None:
-            raise ValueError(f"{path.name} {key} 包含未知变体: {variant}")
+            raise ValueError(f"{key} 包含未知变体: {variant}")
         result[key] = method
     return result
 
@@ -414,7 +433,7 @@ def _parse_reference_planet_dasa(
         for next_heading in next_headings
         if (next_start := text.find(next_heading, start + len(heading))) != -1
     ]
-    end = min(next_starts) if next_starts else start + 1600
+    end = min(next_starts) if next_starts else len(text)
     tokens = re.findall(
         r"\b(?:Ven|Sun|Moon|Mars|Rah|Jup|Sat|Merc|Ket)\b|\d{4}-\d{2}-\d{2}",
         text[start:end],

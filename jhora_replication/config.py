@@ -252,10 +252,6 @@ def load_config(
             raise ConfigLoadError("Failed to read configuration file due to I/O error") from exc
 
         result = ConfigResult()
-        # (rest of function unchanged, will be appended later)
-    finally:
-        # Ensure the logger level is restored even if an exception occurs
-        _logger.setLevel(original_level)
         # ---------------------------------------------------------------
         # 解析 CalculationPreferences
         # ---------------------------------------------------------------
@@ -304,3 +300,5 @@ def load_config(
             _logger.error("缺少必需的布尔配置键: %s, 在配置文件: %s", ", ".join(missing_keys), config_path)
             raise ConfigLoadError(f"Missing required configuration keys: {', '.join(missing_keys)}")
         return result
+    finally:
+        _logger.setLevel(original_level)

@@ -20,17 +20,17 @@ from jhora.horoscope.chart import strength as strength_mod
 
 from jhora_replication import bala
 from jhora_replication.engine import generate_chart
-from jhora_replication.tests.test_jhora_samples import _discover_case_samples
+from jhora_replication.tests.test_jhora_samples import (
+    PLANET_ABBR,
+    _discover_case_samples,
+    _parse_birth_data as _parse_sample_birth,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CASE_DIR = PROJECT_ROOT / "cases"
 
 # 统一布局：cases/case1.txt … caseN.txt（指标段已写入同一 txt）
 FULL_SAMPLES = _discover_case_samples(CASE_DIR)
-SAMPLE_TRUE_NODES: dict[str, bool] = {
-    f"case{i}.txt": True for i in range(1, 11)
-}
-
 SIGN_ABBR = {
     "Ar": 0,
     "Ta": 1,
@@ -48,14 +48,14 @@ SIGN_ABBR = {
 
 
 def _metrics_path(sample: str) -> Path:
-    """指标文本：优先独立 extract，否则使用完整 case txt（段已合并）。"""
+    """完整案例已自带指标时，避免陈旧的侧写文件覆盖其内容。"""
     for candidate in (
+        CASE_DIR / sample,
         CASE_DIR / sample.replace(".txt", "_metrics_extract.txt"),
         PROJECT_ROOT / "case1" / sample.replace(".txt", "_metrics_extract.txt"),
-        CASE_DIR / sample,
     ):
-        if candidate.is_file() and "Bhava Bala" in candidate.read_text(
-            encoding="utf-8", errors="replace"
+        if candidate.is_file() and re.search(
+            r"^House\s*\|\s*Bhava Bala", candidate.read_text(encoding="utf-8"), re.M
         ):
             return candidate
     return CASE_DIR / sample
@@ -83,66 +83,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def _parse_birth_data(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8")
-    date_text = re.search(r"^Date:\s+(.+)$", text, re.MULTILINE).group(1).strip()
-    time_text = re.search(r"^Time:\s+(.+)$", text, re.MULTILINE).group(1).strip()
-    hour, minute, second = [int(part) for part in time_text.split(":")]
-    place = re.search(
-        r'^Place:\s+(\d+)\s+([EW])\s+(\d+)\'\s+(\d+)"\s*,\s*'
-        r'(\d+)\s+([NS])\s+(\d+)\'\s+(\d+)"',
-        text,
-        re.MULTILINE,
-    )
-    if place is None:
-        raise ValueError(f"无法解析出生地点: {path}")
-    lon_deg, lon_dir, lon_min, lon_sec, lat_deg, lat_dir, lat_min, lat_sec = place.groups()
-    lon = int(lon_deg) + int(lon_min) / 60 + int(lon_sec) / 3600
-    lat = int(lat_deg) + int(lat_min) / 60 + int(lat_sec) / 3600
-    if lon_dir == "W":
-        lon = -lon
-    if lat_dir == "S":
-        lat = -lat
-    date = datetime.strptime(date_text, "%B %d, %Y")
-    tz_match = re.search(
-        r"^Time Zone:\s+(\d+):(\d+):(\d+)\s+\((East|West)",
-        text,
-        re.MULTILINE,
-    )
-    if not tz_match:
-        raise ValueError(f"无法解析时区: {path}")
-    tz_offset = (
-        int(tz_match.group(1))
-        + int(tz_match.group(2)) / 60
-        + int(tz_match.group(3)) / 3600
-    )
-    if tz_match.group(4) == "West":
-        tz_offset = -tz_offset
-    tz_value: int | float = (
-        int(tz_offset) if float(tz_offset).is_integer() else tz_offset
-    )
-    ayanamsa_match = re.search(
-        r"^Ayanamsa:\s+(\d+)-(\d+)-([\d.]+)",
-        text,
-        re.MULTILINE,
-    )
-    ayanamsa = None
-    if ayanamsa_match:
-        ayanamsa = (
-            int(ayanamsa_match.group(1))
-            + int(ayanamsa_match.group(2)) / 60
-            + float(ayanamsa_match.group(3)) / 3600
-        )
-    return {
-        "date": date.strftime("%Y-%m-%d"),
-        "time": f"{hour:02d}:{minute:02d}:{second:02d}",
-        "timezone": tz_value,
-        "lat": lat,
-        "lon": lon,
-        "altitude": 0,
-        "ayanamsa": ayanamsa,
-        "true_nodes": SAMPLE_TRUE_NODES.get(path.name, False),
-        "include_extended_metrics": True,
-    }
+    return {**_parse_sample_birth(path), "include_extended_metrics": True}
 
 
 def _parse_bhava_table(metrics_text: str) -> List[Dict[str, float]]:
@@ -176,6 +117,9 @@ def _parse_dasa_section(metrics_text: str, title: str) -> List[Dict[str, str]]:
     if not m:
         return []
     block = m.group(1).strip()
+    if title == "Kalachakra Dasa":
+        # TXT 在每个主期和子期的星座后附上星宿及 Pada，PDF 只列星座。
+        block = re.sub(r" +\([A-Za-z]+[1-4]\)", "", block)
     rows: List[Dict[str, str]] = []
     current_maha: str | None = None
     token_re = re.compile(r"([A-Za-z]{2,4})\s+(\d{4}-\d{2}-\d{2})")
@@ -232,7 +176,7 @@ def _lon_diff(a: float, b: float) -> float:
 
 def _norm_planet(name: str) -> str:
     """Ve/Ven、Su/Sun 等归一到 2 字母。"""
-    return name[:2].capitalize()
+    return name[:2] if name in PLANET_ABBR else name
 
 
 @pytest.fixture(scope="module", params=SAMPLES)
@@ -311,38 +255,10 @@ def test_aux_markers_present(sample_bundle):
         assert 0.0 <= float(markers[key]) < 360.0
 
 
-def test_aux_markers_body_rows_within_arcminutes():
-    """在含 A2/UL body 行的样本中，优先选能进入阈值的盘做回归。"""
-    candidates: list[tuple[str, Path]] = []
-    for name in SAMPLES:
-        path = _full_path(name)
-        text = path.read_text(encoding="utf-8")
-        if re.search(r"^A2\s+\d+", text, re.MULTILINE) and re.search(
-            r"^UL\s+\d+", text, re.MULTILINE
-        ):
-            candidates.append((name, path))
-    if not candidates:
-        pytest.skip("cases/ 下无含 A2/UL body 行的样本")
-
-    last_failures: list[str] = []
-    for sample, full in candidates:
-        birth = _parse_birth_data(full)
-        chart = generate_chart(birth)
-        ref = _parse_body_markers(full.read_text(encoding="utf-8"))
-        markers = chart["vedic"].get("aux_markers") or {}
-        if not markers:
-            last_failures = [f"{sample}: missing aux_markers"]
-            continue
-        failures = []
-        for key, ref_lon in ref.items():
-            if key not in markers:
-                failures.append(f"{sample} {key}: missing")
-                continue
-            arcmin = _lon_diff(float(markers[key]), ref_lon) * 60.0
-            tol = 15.0 if key in {"AL", "UL"} else 30.0
-            if arcmin > tol:
-                failures.append(f"{sample} {key}: {arcmin:.3f}' > {tol}'")
-        if not failures:
-            return
-        last_failures = failures
-    assert not last_failures, last_failures
+def test_aux_markers_body_rows_within_arcminutes(sample_bundle):
+    """每张盘独立检查，参考经度始终来自完整文本。"""
+    expected = _parse_body_markers(sample_bundle["full_text"])
+    actual = sample_bundle["chart"]["vedic"]["aux_markers"]
+    assert len(expected) == 12
+    for name, ref in expected.items():
+        assert _lon_diff(float(actual[name]), ref) * 60.0 <= 5.0, name

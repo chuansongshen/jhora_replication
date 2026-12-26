@@ -25,6 +25,8 @@
 - 对照数据应记录 JHora 版本、导出方式和导出时间精度。
 - 如果以后更换 JHora 或 Swiss Ephemeris 版本，应建立新的基线，不应直接沿用旧基线判断回归。
 
+项目运行库为 Swiss Ephemeris 2.10.03。兼容模式依据 [2.02 版 ΔT 年表与预测公式](https://github.com/aloistr/swisseph/blob/3fd04da7a1212583cce32a1a4315240aabe191f2/swephlib.c#L2051-L2083) 和 [旧星表中的 Asellus Australis](https://github.com/astrotools/SwissEphemeris/blob/master/Data/sefstars.txt) 复现时间换算和 True Pushya 岁差。兼容年表覆盖 1800 至 2019 年，1800 年以前继续用运行库的历史时间模型。月球星历解码在 [旧版](https://github.com/aloistr/swisseph/blob/3fd04da7a1212583cce32a1a4315240aabe191f2/sweph.c#L4248) 和 [新版](https://github.com/aloistr/swisseph/blob/v2.10.03/sweph.c#L4973-L4976) 采用不同的 J2000 黄赤交角。项目对月球及真交点做对应的坐标换算，平均交点不套用轨道面修正。
+
 参考资料：
 
 - [JHora 8.0 更新说明](https://vedicastrologer.org/jh/update_8.0.htm)
@@ -32,7 +34,9 @@
 
 ### 2.2 输入必须完全一致
 
-当前工程的验收基准采用 **`Calculation Options as recommended by author`**，实际生效的可复现设置以 `config/jhora.ini` 为准。
+原有 20 盘采用 **`Calculation Options as recommended by author`**，默认使用 `config/jhora.ini`。补样由[索引](../cases/待验收/索引.csv)指定 INI，计算时另选 `jhora_profile="traditional"`。两个批次的默认 INI 逐行相同，原版导出的 D3、D7、D10、D16、D24、D60 标题及计算结果却不同。仅凭 INI 无法自动识别这一差异。
+
+补样的传统分盘标题、交点设置和日出规则有原版导出或截图依据。特殊上升取日出时太阳，Chara Karaka 对八颗星按精确度数排序，Arudha 取整座，交运取恒星太阳回归，均为根据结果推断的复现方式。系统保留 `calculation_config.year_definition` 原值，并通过 `jhora_profile` 和 `effective_year_definition` 标出实际用法。补样成绩只适用于该组合，不能据此认定 INI 中的 3 在原软件内代表恒星年。
 
 每个测试案例至少应固定以下信息：
 
@@ -205,13 +209,19 @@ Bhava Bala 至少分别比较：
 
 总值和各组成项使用相同的基本误差线，不能允许单个组成项比总值拥有更宽的误差而不解释误差传播。超过 `0.03 Rupa` 时，应优先检查宫位系统、宫主、Drishti 规则、Shadbala 来源和权重配置。
 
+### 6.3 Shadbala 和 Pinda
+
+- 七曜逐行核对 Shadbala 总分、In rupas、% Strength、IshtaPhala 和 KashtaPhala。五列均打印到小数点后两位，项目采用一个末位单位作为上限，分别为 0.01 virupa、0.01 Rupa、0.01 个百分点及 0.01 分。另报告超出半个末位的项目，避免把所有差异都归因于舍入。原版能区分高低的两颗星，在工程结果中也要保持同样的高低关系。
+- 补样的七曜附表逐列核对 Sthana、Kala、Dig、Cheshta、Drig、Naisargika，每项上限 0.01 virupa，保持原版能区分的高低关系。日月的运动力显示在附表和 Phala 中，按原版合计方式不计入总分。原有 20 盘无六项附表，只能检查分项的内部关系。
+- Ashtakavarga 对上升点和七曜逐行比较 Sodhya、Rasi 和 Graha 三列 Pinda。每个整数必须相同，并满足 Sodhya = Rasi + Graha。
+
 ---
 
 ## 7. Dasha 时间系统
 
 ### 7.1 通用硬性要求
 
-适用于 Vimshottari、Vimshottari Tribhagi、Yogini、Lagna Kendradi Rasi Dasa、Drig Dasa、Shoola Dasa、Niryana Shoola Dasa 及项目支持的其他 Dasha：
+适用于 Vimshottari、Vimshottari Tribhagi、Yogini、Lagna Kendradi Rasi Dasa、Drig Dasa、Shoola Dasa、Niryana Shoola Dasa、Ashtottari、Moola、Kalachakra、Narayana、Sudasa 及项目支持的其他 Dasha：
 
 - Mahadasha、Antardasha、Pratyantardasha 的名称和顺序必须完全一致；
 - 起始星体、星座或种子必须完全一致；
@@ -280,10 +290,9 @@ Sphuta 按用途与构造方式分型验收。表中「优秀复刻」对应更�
 
 | 分型 | 名称 |
 | --- | --- |
-| 重要 Sphuta | `Tithi Sphuta`、`Yoga Sphuta`、`Rahu Tithi Sphuta` |
+| 重要 Sphuta | `Tithi Sphuta`、`Yoga Sphuta`、`Yogi Sphuta`、`Rahu Tithi Sphuta` |
 | 普通 Sphuta | `Prana Sphuta`、`Deha Sphuta`、`Avayoga Sphuta` |
-| 多点相加 Sphuta | `TriSphuta`、`Beeja Sphuta`、`Kshetra Sphuta` |
-| 预留（样本有参考、引擎待对齐或未强制） | `Mrityu Sphuta`、`Sookshma TriSphuta`、`ChatusSphuta`、`PanchaSphuta` 等 |
+| 多点相加 Sphuta | `TriSphuta`、`Beeja Sphuta`、`Kshetra Sphuta`、`Mrityu Sphuta`、`Sookshma TriSphuta`、`ChatusSphuta`、`PanchaSphuta` |
 
 说明：
 
@@ -333,6 +342,68 @@ Sphuta 按用途与构造方式分型验收。表中「优秀复刻」对应更�
 - 新增案例暴露真实算法错误时，应修复实现，不应首先扩大阈值。
 - 只有确认 JHora 导出舍入、版本变化或参考数据精度导致差异时，才可修订本标准。
 
+### 9.5 固定样本的精度回归
+
+正式兼容性继续按第 3、10 节判定。日常回归另要求默认配置下的每一项至少达到 A 级。两类检查在同一次测试中运行，失败时可从 `test_formal_*` 和 `test_precision_*` 区分。
+
+| 等级 | 可比较结果 | 默认配置精度回归 |
+| --- | --- | --- |
+| S | 满足 A 级，按原版精度显示的值也相同 | 通过 |
+| A | 分类、顺序和适用的排名一致，原始误差不超过下表上限 | 通过 |
+| B | 符合正式兼容性，但未达到 A 级 | 失败 |
+| F | 分类、顺序、必要排名不一致，或数值超过正式上限 | 失败 |
+
+逐字段计算，汇总列取该列最低等级。表内显示一致率描述显示值，不能抵消另一个字段越界或离散错误。参考无效和未验收均不评级，不进入分母。固定样本中必需列、行数或配置缺失时应中止核对并查明原因。
+
+| 默认配置的比较项 | A 级上限或要求 |
+| --- | --- |
+| 普通行星、月亮、Rahu、Ketu、Lagna、文本岁差 | 0.01″ |
+| AL、UL、A2～A11 精确黄经，太阳派生 Upagraha，Bhrigu Bindu，Varnada、Sree、Indu、V2～V12 和 Sphuta | 0.01″ |
+| Kunda | 0.1″ |
+| Maandi、Gulika、Kaala、Mrityu、Artha Prahara、Yama Ghantaka | 0.2″ |
+| Bhava、Hora、Ghati、Vighati Lagna | 依次为 0.2″、0.3″、0.6″、3″ |
+| Pranapada Lagna | 3″，另检验与 Vighati 的关系和代表盘的末位 |
+| Bhava Bala 总分、Lord’s Bala、DrigBala | 各 0.01 virupa，十二宫排序一致 |
+| In Rupas、DigBala | 0.01 Rupa，DigBala 整数完全一致 |
+| 七曜 Shadbala | 五列各 0.01 个原列单位，原版能区分的高低关系一致 |
+| 大运 | 12 套共 1,606 行/盘，主期、子期名序和起日逐行相同 |
+| Vimsottari 主期附表 | 九段起止分别比较，最大 1 秒，内部八处交界必须连续 |
+| 日出、日落、Janma Ghatis | 对所有原版完整文本核对当地日期、时分秒和四位小数 |
+| D150 非等分附表 | 逐盘核对 56 个对象的 Division、Index，两列均须精确一致 |
+
+在固定回归集上，主盘十个黄经和补样的七曜六分项另要求保持 S 级。该要求不适用于人为指定打印岁差的敏感性对照。
+
+**对应的原版数据**
+
+- 原有 20 盘的主验收只输入出生资料，使用默认 INI、锁定的 DE431、JHora 8 兼容模式和扩展指标。10 份文本每盘有 68 个黄经和一个岁差，10 份 PDF 每盘有 18 个黄经。PDF 的 Arudha 仅核对星座。两类样本均有十二宫及七曜各五列。因此逐字段报告有 860 个黄经、10 个岁差和 1,900 个力量值。分盘落座、Panchanga、Vimsopaka 等仍按各自的正式测试验收，不加入这个分母。
+- 另将文本打印岁差作为输入做敏感性对照，PDF 复用默认配置。两个口径各 20 盘，不能合计成 30 盘。输入的岁差本身不再计分。打印岁差的舍入会在 Arudha、Sphuta、Sree 和 Kunda 中放大，这些派生项在对照中按正式线检查，大运起日按 1 日诊断线检查。默认结果不得使用这些例外。
+- 角度按最短环形差比较，先比较原始误差，再把整圆角秒舍入到百分位、处理进位后比较显示值。各力量列按原单位保留两位小数，DigBala 按整数比较。恰好半个末位时，报告按十进制四舍五入重建显示，保留原始值供复核。原版未打印的内部位数无法据此验证。
+- 补样 27 组逐一核对索引、TXT 和 PDF 的出生资料与主盘，按输入固定 UTC 偏移读取大运附表。每组有 56 个黄经、1 个岁差、60 个宫位力量值、35 个七曜汇总值和 42 个分项，共 194 个数值。AL 至 UL 取 PDF 的星座，不能补造黄经。
+- 原版只给日期时按日期核对。精确到分钟的目标为 1 分钟，精确到秒的目标为 1 秒。Vimsottari 以新阶段开始生效的首个整秒输出当地时间，上一期终点与下一期起点共用同一时刻。原版附表每组 18 个起止值对应 10 个不同的边界。其他大运及子期未验证秒级精度。
+- 原版 D150 使用 Chandra Kala Nadi 非等分法。每个座内以十六分盘分界的并集确定 Division。Varnada 在分盘内重算，Index 依本命星座的活动、固定、双体属性确定。原表没有独立星座列。名称只检验同一 Index 在参考表间的一致性，不计入引擎精度。
+
+**生成报告**
+
+在仓库根目录运行 `python -m scripts.compare_jhora --output-dir tmp/jhora`。
+
+| 文件 | 内容 |
+| --- | --- |
+| `precision-summary.csv` | 默认配置每列及每套大运起日的等级、分母、显示一致率、最大差和所在案例 |
+| `precision-fields.csv` | 默认配置黄经、岁差和力量逐项的原版显示、工程显示、原值、差值、单位、两级上限和分类或排名差异 |
+| `precision-differences.csv` | 上述数值明细中全部未达 S 级的行 |
+| `dasha-default.csv`、`dasha-printed.csv` | 两种口径的起日差异。负值表示工程较早。名序或行数不符时中止，避免错行比较 |
+| `shadbala.csv` | 保留原有七曜五列明细格式 |
+| `supplement-summary.csv` | 按组和编号列出补样的等级计数、主盘最大误差、日期与交运秒差 |
+| `supplement-maha.csv`、`supplement-d150.csv` | 每个主期的当地起止时刻和秒差，每个对象的 Division、Index 及原版名称 |
+| `supplement/组别/` | 默认、平均交点及盲测各自的逐列汇总、数值明细及差异 |
+
+**计算依据和验证范围**
+
+- 日出日落采用真太阳中心的站心高度。按 [Swiss Ephemeris 2.02 的地平线搜索](https://github.com/aloistr/swisseph/blob/3fd04da7a1212583cce32a1a4315240aabe191f2/swecl.c#L4099-L4297) 复现两小时步长和 20 次二分。先从出生时刻找下一次日出，再从该日出前 36 小时寻找上次日出。搜索起点由样本反推，若找不到连续的昼夜区间则记录警告并逐日求根。Pranapada 使用完整的日出后经过时间，Janma Ghatis 仅在显示时保留四位小数。
+- JHora 8 模式以出生瞬间的星历时设置岁差历元，时间型 Upagraha 计入相应时刻的岁差变化。黄经分类使用连续值，避免换座前最后一角秒提前进位。
+- 仅在七曜运动力的平运动项中按时分、度分写法解释时间和经度，西经的分随度数取负。水星平日行量取 4.092318°。该口径和年修正由原版数据反推，补样已覆盖非零秒、经度带秒和负时区。1900 年之前按当年日数计算平运动的规则仅有一例对照。
+- 合成边界测试只证明内部一致性。原版同盘多种交点不重复计入输入数，首次盲测和修复后回归分开报告，见[补样结果与后续覆盖](JHora补样清单.md)。
+
 ---
 
 ## 10. 最终汇总表
@@ -351,6 +422,8 @@ Sphuta 按用途与构造方式分型验收。表中「优秀复刻」对应更�
 | 所有 Varga | 按映射误差计算 | 按映射误差计算 | 分盘星座、算法变体 |
 | Bhava Bala（两位小数 Rupa） | ≤0.01 Rupa | ≤0.03 Rupa | 宫位排序 |
 | Bhava Bala（整数 virupa） | 显示整数相同 | 相差 ≤1 virupa | 宫位排序 |
+| Shadbala 五列 | 半个末位以内 | 每列相差 ≤0.01，单位见 §6.3 | 原版可区分的高低关系 |
+| Pinda 三列 | 整数相同 | 整数相同 | 上升点和七曜各列 |
 | 所有 Dasha（仅日期） | 日期相同 | 相差 ≤1 日 | 全部阶段名称和顺序 |
 | Nakshatra Dasha（含时间） | ≤6 小时 | ≤24 小时 | 全部阶段名称和顺序 |
 | Rasi Dasha（含时间） | ≤1 小时 | ≤24 小时 | 全部阶段名称和顺序 |

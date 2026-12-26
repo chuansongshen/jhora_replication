@@ -87,7 +87,7 @@ def test_drig_shoola_strength_uses_dynamic_aquarius_owner_oddity() -> None:
         }
     )
 
-    stronger = dasa_ext._jhora_stronger_sign_for_drig_shoola(
+    stronger = dasa_ext._jhora_stronger_opposite_sign(
         const.AQUARIUS,
         positions,
         const_mod=const,
@@ -96,3 +96,68 @@ def test_drig_shoola_strength_uses_dynamic_aquarius_owner_oddity() -> None:
     )
 
     assert stronger == const.LEO
+
+
+@pytest.mark.parametrize(
+    ("planet", "sign", "corrected", "uncorrected"),
+    [
+        (const.MARS_ID, const.ARIES, 5, 7),
+        (const.MERCURY_ID, const.VIRGO, 5, 17),
+        (const.RAHU_ID, const.AQUARIUS, 6, 18),
+        (const.KETU_ID, const.SCORPIO, 5, 7),
+        (const.MARS_ID, const.VIRGO, 7, 7),
+    ],
+)
+def test_moola_root_correction_and_zero_remainder(
+    planet, sign, corrected, uncorrected,
+):
+    for no_correction, years in ((False, corrected), (True, uncorrected)):
+        assert dasa_ext._moola_years(
+            planet, sign, const_mod=const, no_correction=no_correction,
+        ) == years
+
+
+def test_kalachakra_wraps_from_revati_to_aswini():
+    rows = dasa_ext._kalachakra_periods(
+        359.0,
+        const_mod=const,
+        origin_jd=2451545.0,
+        timezone=0,
+        advance_years=lambda jd, years, **kwargs: jd + years * 365,
+        utils_mod=utils,
+        swe_mod=None,
+    )
+    assert len(rows) == 81
+    assert rows[0]["maha_pada"] == "Reva4"
+    assert rows[9]["maha_pada"] == "Aswi1"
+    assert rows[9]["antara_pada"] == "Aswi1"
+    assert sum(r["duration_years"] for r in rows[:9]) == pytest.approx(10)
+    assert sum(r["duration_years"] for r in rows[9:18]) == pytest.approx(7)
+    assert rows[0]["start"] < "2000-01-01" < rows[9]["start"]
+
+
+def test_dasa_restores_birth_delta_t_after_historical_lookup_error():
+    class SolarClock:
+        FLG_SWIEPH, FLG_SPEED, SUN, DELTAT_AUTOMATIC = 2, 256, 0, -1e-10
+        overrides = []
+
+        def calc(self, jd, planet, flags):
+            return ((0.0, 0.0, 0.0, 1.0), flags)
+
+        def calc_ut(self, jd, planet, flags):
+            raise ValueError("missing ephemeris")
+
+        def set_delta_t_userdef(self, value):
+            self.overrides.append(value)
+
+    clock = SolarClock()
+    birth_jd = 2459618.0
+    with pytest.raises(ValueError, match="missing ephemeris"):
+        # 兼容年表已覆盖 1800 至 2019，回溯到 1792 测试表外异常恢复。
+        dasa_ext.advance_tropical_solar_years(
+            birth_jd, -230, timezone=0, swe_mod=clock, jhora8=True,
+        )
+    assert clock.overrides == [
+        clock.DELTAT_AUTOMATIC,
+        dasa_ext.jhora8_delta_t_override(birth_jd) / 86400,
+    ]

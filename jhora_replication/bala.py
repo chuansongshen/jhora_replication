@@ -15,7 +15,11 @@ JHora 表：12 宫 × Bhava Bala / In rupas / Lord's bala / DigBala / DrigBala�
 from __future__ import annotations
 
 import logging
+import math
+from datetime import date
 from typing import Any, Dict, List, Mapping, Sequence
+
+from .planet_states import PLANETS
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +57,43 @@ _MOOLA_TRIKONA_LONGITUDE_RANGES: Sequence[tuple[float, float]] = (
     (180.0, 195.0),  # Venus: Libra 0°–15°
     (300.0, 320.0),  # Saturn: Aquarius 0°–20°
 )
+
+
+def compute_pindas(
+    bhinna: Mapping[str, Sequence[int]],
+    planet_longitudes: Mapping[str, float],
+    *,
+    const_mod: Any,
+) -> Dict[str, Dict[str, int]]:
+    """对七曜与 Lagna 的每一行独立做两次削减，保留原始 Bhinna。"""
+    signs = [int(planet_longitudes[p] % 360 // 30) for p in PLANETS[:7]]
+    # 当前 JHora 配置只看七曜占宫，处女座的 Rasi 权重为 5。
+    weights = list(const_mod.ashtakavarga_rasimana_multipliers)
+    weights[const_mod.VIRGO] = 5
+    graha_weights = const_mod.ashtakavarga_grahamana_multipliers
+    result = {"sodhya": {}, "rasi": {}, "graha": {}}
+    for name, row in bhinna.items():
+        minima = [min(row[start::4]) for start in range(4)]
+        reduced = [int(value - minima[i % 4]) for i, value in enumerate(row)]
+        # 同主双宫规则适用于每一行的全部五对宫位。
+        for left, right in const_mod.ashtakavarga_rasi_owners[2:]:
+            if not reduced[left] or not reduced[right]:
+                continue
+            if left in signs and right in signs:
+                continue
+            if left not in signs and right not in signs:
+                a, b = reduced[left], reduced[right]
+                reduced[left] = reduced[right] = min(a, b) if a != b else 0
+            else:
+                occupied, empty = (left, right) if left in signs else (right, left)
+                value = reduced[occupied]
+                reduced[empty] = value if reduced[empty] > value else 0
+        rasi = sum(v * w for v, w in zip(reduced, weights))
+        graha = sum(reduced[s] * w for s, w in zip(signs, graha_weights))
+        result["sodhya"][name] = rasi + graha
+        result["rasi"][name] = rasi
+        result["graha"][name] = graha
+    return result
 
 
 def _jhora_natonnata_bala(
@@ -136,15 +177,15 @@ def _jhora_paksha_bala(
     """
     separation = abs((float(moon_longitude) - float(sun_longitude)) % 360.0)
     separation = min(separation, 360.0 - separation)
-    base = round(separation / 3.0, 2)
+    base = separation / 3.0
     values = [base] * 7
     for planet in benefics:
         if 0 <= int(planet) < len(values):
             values[int(planet)] = base
     for planet in malefics:
         if 0 <= int(planet) < len(values):
-            values[int(planet)] = round(60.0 - base, 2)
-    values[1] = round(values[1] * 2.0, 2)
+            values[int(planet)] = 60.0 - base
+    values[1] *= 2.0
     return values
 
 
@@ -201,6 +242,12 @@ def _jhora_benefics_and_malefics(
     return benefics, malefics
 
 
+def hora_lord(weekday: int, elapsed_seconds: float, const_mod: Any) -> int:
+    weekday_start_indexes = (3, 6, 2, 5, 1, 4, 0)
+    index = (weekday_start_indexes[weekday] + int(elapsed_seconds / 3600)) % 7
+    return int(const_mod.hora_bala_hora_order[index])
+
+
 def _jhora_hora_bala(
     jd: float,
     place: Any,
@@ -208,17 +255,15 @@ def _jhora_hora_bala(
     strength_mod: Any,
 ) -> List[float]:
     """按星期主星和日出后完整小时计算 JHora Hora Bala。"""
-    # Sunday 到 Saturday 在 Chaldean Hora 序列中的首个索引。
-    weekday_start_indexes = (3, 6, 2, 5, 1, 4, 0)
-    weekday = int(strength_mod.drik._vaara(jd)) % 7
+    # 当地 JD 在正午跨整数，先取当地民用日，避免午后切换到次日。
+    weekday = int(jd + 1.5) % 7
     birth_hour = float(strength_mod.utils.jd_to_gregorian(jd)[3])
     sunrise_hour = float(strength_mod.drik.sunrise(jd, place)[0])
     if birth_hour < sunrise_hour:
         weekday = (weekday - 1) % 7
         birth_hour += 24.0
-    elapsed_hours = int(birth_hour - sunrise_hour)
-    hora_index = (weekday_start_indexes[weekday] + elapsed_hours) % 7
-    lord = int(strength_mod.const.hora_bala_hora_order[hora_index])
+        sunrise_hour = float(strength_mod.drik.sunrise(jd - 1, place)[0])
+    lord = hora_lord(weekday, (birth_hour - sunrise_hour) * 3600, strength_mod.const)
     values = [0.0] * 7
     values[lord] = 60.0
     return values
@@ -230,6 +275,7 @@ def _jhora_sthana_bala(
     *,
     strength_mod: Any,
     varga_methods: Mapping[int, int],
+    rasi_positions: list | None = None,
 ) -> List[float]:
     """使用 JHora 当前配置的 Sapta Varga 计算 Sthana Bala。"""
     factors = tuple(int(value) for value in strength_mod.const.sapthavargaja_factors)
@@ -239,9 +285,8 @@ def _jhora_sthana_bala(
         raise ValueError(f"Sthana Bala 缺少分盘方法: {missing}")
 
     charts_mod = strength_mod.charts
-    rasi_positions = charts_mod.rasi_chart(jd, place)[
-        : strength_mod.const._pp_count_upto_ketu
-    ]
+    if rasi_positions is None:
+        rasi_positions = charts_mod.rasi_chart(jd, place)[: strength_mod.const._pp_count_upto_ketu]
     house_to_planets = strength_mod.utils.get_house_planet_list_from_planet_positions(
         rasi_positions
     )
@@ -252,9 +297,8 @@ def _jhora_sthana_bala(
     for factor in factors:
         if factor == 1:
             continue
-        positions_by_factor[factor] = charts_mod.divisional_chart(
-            jd,
-            place,
+        positions_by_factor[factor] = charts_mod.divisional_positions_from_rasi_positions(
+            rasi_positions,
             divisional_chart_factor=factor,
             chart_method=int(varga_methods[factor]),
         )[: strength_mod.const._pp_count_upto_ketu]
@@ -291,13 +335,18 @@ def _jhora_sthana_bala(
         for planet in range(7)
     ]
     components = (
-        strength_mod._uchcha_bala(rasi_positions),
+        [
+            _arc_strength(sign * 30 + degree, limit)
+            for (_, (sign, degree)), limit in zip(
+                rasi_positions[1:8], strength_mod.const.planet_deep_debilitation_longitudes
+            )
+        ],
         sapta_total,
         strength_mod._ojayugama_bala(rasi_positions, positions_by_factor[9]),
         strength_mod._kendra_bala(rasi_positions),
         dreshkon,
     )
-    return [round(value, 2) for value in map(sum, zip(*components))]
+    return list(map(sum, zip(*components)))
 
 
 def _jhora_ayana_bala(planet_longitudes: Sequence[float]) -> List[float]:
@@ -328,67 +377,86 @@ def _jhora_ayana_bala(planet_longitudes: Sequence[float]) -> List[float]:
     return values
 
 
+def _arc_strength(longitude: float, origin: float) -> float:
+    """最短弧每三度折合一个 virupa。"""
+    return abs((longitude - origin + 180.0) % 360.0 - 180.0) / 3.0
+
+
 def _jhora_cheshta_bala(
     jd: float,
     place: Any,
     *,
     strength_mod: Any,
+    rasi_positions: list | None = None,
 ) -> List[float]:
-    """修正 Moon 及五星 Cheshta Bala 的圆周角距。
-
-    JHora 的 Ishta/Kashta Phala 可反解 Cheshta Bala。三份严格样本表明：
-    Moon 等于日月最短角距的三分之一；五星沿用 PyJHora 的均值经度
-    公式，但最后的 Cheshta Kendra 也必须取圆周最短角距。
-    """
-    planet_positions = strength_mod.drik.dhasavarga(
-        jd,
-        place,
-        divisional_chart_factor=1,
+    """用 1900 年 Ujjain 历元及五星平日行量计算 Cheshta Kendra。"""
+    positions = (
+        rasi_positions[1:] if rasi_positions is not None
+        else strength_mod.drik.dhasavarga(jd, place, divisional_chart_factor=1)
     )
-    sun_true = (
-        float(planet_positions[0][1][0]) * 30.0
-        + float(planet_positions[0][1][1])
+    true = [sign * 30 + degree for _, (sign, degree) in positions[:7]]
+    year, _, _, hour = strength_mod.utils.jd_to_gregorian(jd)
+    # 从原版五列反推，平运动的时间和经度分别按 HH.MM、DD.MM 读入。
+    # _DAYS_FROM_EPOCH 已减去十进制度，补回差值。西经的分也带负号。
+    minutes = round(hour * 60, 6) % 60
+    degree_fraction = math.modf(place.longitude)[0]
+    days = (
+        strength_mod._DAYS_FROM_EPOCH(jd, place)
+        - minutes / 3600.0
+        + degree_fraction * (1 - 60 / 100) / 360
     )
-    moon_true = (
-        float(planet_positions[1][1][0]) * 30.0
-        + float(planet_positions[1][1][1])
+    elapsed = year - 1900
+    if elapsed < 0:
+        # 原版平运动只从 1900 向后累计整年，历元前仍计入当年日数。
+        days += (date(1900, 1, 1) - date(year, 1, 1)).days
+    epoch = strength_mod.planet_mean_positions_at_epoch_ujjain_1900
+    sun_mean = (epoch[0] + days * 0.9856028) % 360
+    c = strength_mod.const
+    # PyJHora 的平经度快捷表截短了日行量。这里保留精度，年修正按
+    # 七曜顺序排列，Mercury、Venus 的平经度用于速行点。
+    corrections = (
+        0.0,
+        6.67 - 0.0013 * elapsed,
+        -3.33 - 0.0067 * elapsed,
+        -5.0 - 0.0011 * elapsed,
+        5.0 + 0.001 * elapsed,
     )
-    moon_separation = abs((moon_true - sun_true) % 360.0)
-    moon_separation = min(moon_separation, 360.0 - moon_separation)
-
-    values = [0.0] * 7
-    values[1] = round(moon_separation / 3.0, 2)
-    sun_mean = strength_mod.get_planet_mean_longitude(
-        jd,
-        place,
-        strength_mod.const._SUN,
-    )
-    for planet in (
-        strength_mod.const._MARS,
-        strength_mod.const._MERCURY,
-        strength_mod.const._JUPITER,
-        strength_mod.const._VENUS,
-        strength_mod.const._SATURN,
-    ):
-        planet_id = strength_mod.drik.planet_list[planet]
-        mean_longitude = strength_mod.get_planet_mean_longitude(
-            jd,
-            place,
-            planet_id,
-        )
-        seegrocha = sun_mean
-        if planet in (strength_mod.const._MERCURY, strength_mod.const._VENUS):
-            seegrocha = mean_longitude
-            mean_longitude = sun_mean
-        true_longitude = (
-            float(planet_positions[planet_id][1][0]) * 30.0
-            + float(planet_positions[planet_id][1][1])
-        )
-        average_longitude = 0.5 * (true_longitude + mean_longitude)
-        separation = abs((seegrocha - average_longitude) % 360.0)
-        separation = min(separation, 360.0 - separation)
-        values[planet_id] = round(separation / 3.0, 2)
+    values = [0.0, _arc_strength(true[1], true[0])]
+    planets = (c._MARS, c._MERCURY, c._JUPITER, c._VENUS, c._SATURN)
+    for i, planet in enumerate(planets, 2):
+        # 水星按六位小数的平日行量计算，七位值经过百年累积会改变显示末位。
+        motion = 4.092318 if planet == c._MERCURY else c.daily_mean_motions[planet]
+        mean = (epoch[i] + days * motion + corrections[i - 2]) % 360
+        apex = sun_mean
+        if planet in (c._MERCURY, c._VENUS):
+            apex, mean = mean, sun_mean
+        values.append(_arc_strength(apex, (true[i] + mean) / 2))
     return values
+
+
+def display_cheshta(
+    longitudes: Mapping[str, float], cheshta: Sequence[float],
+) -> list[float]:
+    """日月在两列 Phala 中有运动力，但不计入 Shadbala 总分。"""
+    motion = list(cheshta)
+    motion[0] = _arc_strength(longitudes["Sun"] + 23, 270)
+    motion[1] = _arc_strength(longitudes["Moon"], longitudes["Sun"])
+    return motion
+
+
+def ishta_kashta_phala(
+    longitudes: Mapping[str, float], cheshta: Sequence[float], *, const_mod: Any,
+) -> list[tuple[float, float]]:
+    motion = display_cheshta(longitudes, cheshta)
+    result = []
+    for i, name in enumerate(PLANETS[:7]):
+        debilitation = const_mod.planet_deep_debilitation_longitudes[i]
+        uccha = _arc_strength(longitudes[name], debilitation)
+        result.append((
+            math.sqrt(uccha * motion[i]),
+            math.sqrt((60 - uccha) * (60 - motion[i])),
+        ))
+    return result
 
 
 def _jhora_planet_drig_bala(
@@ -396,10 +464,11 @@ def _jhora_planet_drig_bala(
     place: Any,
     *,
     strength_mod: Any,
+    rasi_positions: list | None = None,
 ) -> List[float]:
     """按 Parasara 特殊相位规则计算七曜 DrigBala。"""
     try:
-        planet_positions = strength_mod.charts.rasi_chart(
+        planet_positions = rasi_positions or strength_mod.charts.rasi_chart(
             jd,
             place,
         )[: strength_mod.const._pp_count_upto_ketu]
@@ -419,26 +488,16 @@ def _jhora_planet_drig_bala(
         planet_longitudes=longitudes,
     )
     return [
-        round(
-            (
-                sum(
-                    _jhora_parasara_aspect_virupas(
-                        longitudes[aspected] - longitudes[aspecting],
-                        aspecting,
-                    )
-                    for aspecting in benefics
-                )
-                - sum(
-                    _jhora_parasara_aspect_virupas(
-                        longitudes[aspected] - longitudes[aspecting],
-                        aspecting,
-                    )
-                    for aspecting in malefics
-                )
+        (
+            sum(
+                _jhora_parasara_aspect_virupas(longitudes[aspected] - longitudes[p], p)
+                for p in benefics
             )
-            / 4.0,
-            2,
-        )
+            - sum(
+                _jhora_parasara_aspect_virupas(longitudes[aspected] - longitudes[p], p)
+                for p in malefics
+            )
+        ) / 4.0
         for aspected in strength_mod.const.SUN_TO_SATURN
     ]
 
@@ -506,6 +565,8 @@ def apply_jhora_shadbala_corrections(
     strength_mod: Any,
     varga_methods: Mapping[int, int],
     use_parasara_aspects: bool = True,
+    rasi_positions: list | None = None,
+    solar_period: tuple[float, float, float] | None = None,
 ) -> List[List[float]]:
     """按 JHora 配置修正 Shadbala 分项并同步汇总列。"""
     corrected = [list(component) for component in shadbala_raw]
@@ -513,12 +574,12 @@ def apply_jhora_shadbala_corrections(
         raise ValueError("PyJHora Shadbala 返回结构不完整")
 
     try:
-        planet_positions = strength_mod.drik.dhasavarga(
-            jd,
-            place,
-            divisional_chart_factor=1,
-        )
-        ascendant_position = strength_mod.charts.rasi_chart(jd, place)[0][1]
+        if rasi_positions is None:
+            rasi_positions = strength_mod.charts.rasi_chart(jd, place)[
+                : strength_mod.const._pp_count_upto_ketu
+            ]
+        planet_positions = rasi_positions[1:]
+        ascendant_position = rasi_positions[0][1]
         ascendant_longitude = (
             float(ascendant_position[0]) * 30.0
             + float(ascendant_position[1])
@@ -547,8 +608,37 @@ def apply_jhora_shadbala_corrections(
             place,
             strength_mod=strength_mod,
             varga_methods=varga_methods,
+            rasi_positions=rasi_positions,
         )
-        old_natonnata = list(strength_mod._nathonnath_bala(jd, place))
+        # 直接取四项整值，避免从已舍入的 Kaala 总分反扣其余分项。
+        # 当前配置不计 Yuddha Bala。
+        if solar_period:
+            sunrise, sunset, following = solar_period
+            utc = jd - place.timezone / 24
+            weekday = int(sunrise + place.timezone / 24 + 1.5) % 7
+            week = [45.0 if p == weekday else 0.0 for p in range(7)]
+            if utc <= sunset:
+                start, end, lords = sunrise, sunset, (3, 0, 6)
+            else:
+                start, end, lords = sunset, following, (1, 5, 2)
+            third = min(2, int((utc - start) * 3 / (end - start)))
+            tribhaga = [60.0 if p in (lords[third], 4) else 0.0 for p in range(7)]
+            lord = hora_lord(weekday, (utc - sunrise) * 86400, strength_mod.const)
+            new_hora = [60.0 if p == lord else 0.0 for p in range(7)]
+        else:
+            tribhaga = strength_mod._tribhaga_bala(jd, place)
+            week = strength_mod._vaaradhipathi(jd, place)
+            new_hora = _jhora_hora_bala(jd, place, strength_mod=strength_mod)
+        # PyJHora 只向后累加基年后的闰日。用日期差使 1951 之前也能正确回溯。
+        civil_day = date(*strength_mod.utils.jd_to_gregorian(jd)[:3])
+        days = 174 + (civil_day - date(1951, 12, 31)).days
+        weekdays = strength_mod.const.abdahipathi_weekdays
+        year_lord = weekdays[(days // 360 * 3 + 1) % 7]
+        month_lord = weekdays[(days // 30 * 2 + 1) % 7]
+        fixed_kaala = [
+            tribhaga[p] + week[p] + 15 * (p == year_lord) + 30 * (p == month_lord)
+            for p in range(7)
+        ]
         new_natonnata = _jhora_natonnata_bala(
             ascendant_longitude,
             sun_longitude,
@@ -557,32 +647,25 @@ def apply_jhora_shadbala_corrections(
             ascendant_longitude,
             planet_longitudes,
         )
-        old_paksha = list(strength_mod._paksha_bala(jd, place))
         new_paksha = _jhora_paksha_bala(
             sun_longitude,
             moon_longitude,
             benefics=benefics,
             malefics=malefics,
         )
-        old_yuddha = list(strength_mod._yuddha_bala(jd, place))
-        old_hora = list(strength_mod._hora_bala(jd, place))
-        new_hora = _jhora_hora_bala(
-            jd,
-            place,
-            strength_mod=strength_mod,
-        )
-        old_ayana = list(strength_mod._ayana_bala(jd, place))
         new_ayana = _jhora_ayana_bala(planet_longitudes)
         new_cheshta = _jhora_cheshta_bala(
             jd,
             place,
             strength_mod=strength_mod,
+            rasi_positions=rasi_positions,
         )
         new_drig = (
             _jhora_planet_drig_bala(
                 jd,
                 place,
                 strength_mod=strength_mod,
+                rasi_positions=rasi_positions,
             )
             if use_parasara_aspects
             else list(corrected[5])
@@ -593,70 +676,26 @@ def apply_jhora_shadbala_corrections(
 
     factors = strength_mod.const.shad_bala_factors
     for planet in range(7):
-        sthana_delta = float(new_sthana[planet]) - float(corrected[0][planet])
-        natonnata_delta = (
-            float(new_natonnata[planet]) - float(old_natonnata[planet])
+        corrected[0][planet] = new_sthana[planet]
+        corrected[1][planet] = (
+            fixed_kaala[planet] + new_natonnata[planet] + new_paksha[planet]
+            + new_hora[planet] + new_ayana[planet]
         )
-        dig_delta = float(new_dig[planet]) - float(corrected[2][planet])
-        paksha_delta = float(new_paksha[planet]) - float(old_paksha[planet])
-        yuddha_delta = -float(old_yuddha[planet])
-        hora_delta = float(new_hora[planet]) - float(old_hora[planet])
-        ayana_delta = float(new_ayana[planet]) - float(old_ayana[planet])
-        cheshta_delta = 0.0
-        drig_delta = float(new_drig[planet]) - float(corrected[5][planet])
-        corrected[0][planet] = float(new_sthana[planet])
-        corrected[1][planet] = round(
-            float(corrected[1][planet])
-            + natonnata_delta
-            + paksha_delta
-            + yuddha_delta
-            + hora_delta
-            + ayana_delta,
-            2,
-        )
-        corrected[2][planet] = round(float(new_dig[planet]), 2)
-        # JHora 的 Sun/Moon Cheshta 仅用于 Ishta/Kashta，不计入 Shadbala 总分。
-        if planet >= 2:
-            cheshta_delta = float(new_cheshta[planet]) - float(corrected[3][planet])
-            corrected[3][planet] = float(new_cheshta[planet])
-        corrected[5][planet] = float(new_drig[planet])
-        corrected[6][planet] = round(
-            float(corrected[6][planet])
-            + sthana_delta
-            + natonnata_delta
-            + dig_delta
-            + paksha_delta
-            + yuddha_delta
-            + hora_delta
-            + ayana_delta
-            + cheshta_delta
-            + drig_delta,
-            2,
-        )
-        corrected[7][planet] = round(corrected[6][planet] / 60.0, 2)
-        corrected[8][planet] = round(
-            corrected[7][planet] / float(factors[planet]),
-            2,
-        )
+        corrected[2][planet] = new_dig[planet]
+        corrected[3][planet] = new_cheshta[planet] if planet >= 2 else 0.0
+        # 原版使用固定自然力表，水星为 25.70。
+        corrected[4][planet] = (60, 51.43, 17.14, 25.70, 34.28, 42.85, 8.57)[planet]
+        corrected[5][planet] = new_drig[planet]
+        # 先从修正后的六项求和。中间若先舍入 Rupa 和比值，会丢掉百分位及并列关系。
+        corrected[6][planet] = math.fsum(row[planet] for row in corrected[:6])
+        corrected[7][planet] = corrected[6][planet] / 60.0
+        corrected[8][planet] = corrected[7][planet] / float(factors[planet])
 
     logger.debug(
-        "JHora Shadbala 修正: sthana_new=%s natonnata_old=%s natonnata_new=%s "
-        "dig_new=%s paksha_old=%s paksha_new=%s yuddha_old=%s "
-        "hora_old=%s hora_new=%s ayana_old=%s ayana_new=%s "
-        "cheshta_new=%s drig_new=%s",
-        new_sthana,
-        old_natonnata,
-        new_natonnata,
-        new_dig,
-        old_paksha,
-        new_paksha,
-        old_yuddha,
-        old_hora,
-        new_hora,
-        old_ayana,
-        new_ayana,
-        new_cheshta,
-        new_drig,
+        "JHora Shadbala 修正: sthana=%s natonnata=%s dig=%s paksha=%s "
+        "hora=%s ayana=%s cheshta=%s drig=%s",
+        new_sthana, new_natonnata, new_dig, new_paksha,
+        new_hora, new_ayana, new_cheshta, new_drig,
     )
     return corrected
 
@@ -669,6 +708,7 @@ def compute_bhava_bala(
     *,
     strength_mod: Any | None = None,
     use_parasara_aspects: bool = True,
+    rasi_positions: list | None = None,
 ) -> Dict[str, Any]:
     """计算 12 宫 Bhava Bala 表。"""
     if strength_mod is None:
@@ -694,6 +734,7 @@ def compute_bhava_bala(
             ascendant_longitude,
             strength_mod=strength_mod,
             use_parasara_aspects=use_parasara_aspects,
+            rasi_positions=rasi_positions,
         )
     except Exception:
         logger.exception("DrigBala 计算失败，回退 PyJHora")
@@ -756,6 +797,7 @@ def _compute_drigbala(
     *,
     strength_mod: Any,
     use_parasara_aspects: bool = True,
+    rasi_positions: list | None = None,
 ) -> List[float]:
     """修正版 DrigBala。
 
@@ -769,7 +811,7 @@ def _compute_drigbala(
     from jhora import const  # type: ignore
     from jhora.horoscope.chart import charts  # type: ignore
 
-    pp = charts.rasi_chart(jd, place)[: const._pp_count_upto_ketu]
+    pp = rasi_positions or charts.rasi_chart(jd, place)[: const._pp_count_upto_ketu]
     pp_planets = pp[1:-2]
     planet_longitudes = [
         float(position[1][0]) * 30.0 + float(position[1][1])
@@ -800,7 +842,7 @@ def _compute_drigbala(
                 dkp[h] += val
             elif p in asubha:
                 dkm[h] += val
-    return [round(dkp[i] - dkm[i], 2) for i in range(12)]
+    return [dkp[i] - dkm[i] for i in range(12)]
 
 
 def _jhora_bhava_aspect_strength(
@@ -821,7 +863,7 @@ def _jhora_bhava_aspect_strength(
         strength_mod.const.JUPITER_ID,
     ):
         value *= 0.25
-    return round(value, 2)
+    return value
 
 
 def _pad12(values: Sequence[Any]) -> List[float]:

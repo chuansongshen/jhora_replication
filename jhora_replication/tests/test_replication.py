@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import pathlib
 import re
-from datetime import datetime
 
 import pytest
 
 from jhora_replication.engine import generate_chart
-from jhora_replication.tests.test_jhora_samples import _discover_case_samples
+from jhora_replication.tests.test_jhora_samples import (
+    _discover_case_samples,
+    _parse_birth_data,
+)
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "config" / "jhora.ini"
@@ -27,71 +29,6 @@ pytestmark = pytest.mark.skipif(
     not SAMPLE_TXT.is_file(),
     reason="cases/ 下未找到 case*.txt，跳过 JHora 案例对照测试",
 )
-
-
-def _parse_birth_data(path: pathlib.Path) -> dict:
-    text = path.read_text(encoding="utf-8")
-    date_text = re.search(r"^Date:\s+(.+)$", text, re.MULTILINE).group(1).strip()
-    time_text = re.search(r"^Time:\s+(.+)$", text, re.MULTILINE).group(1).strip()
-    hour, minute, second = [int(part) for part in time_text.split(":")]
-    place = re.search(
-        r'^Place:\s+(\d+)\s+([EW])\s+(\d+)\'\s+(\d+)"\s*,\s*'
-        r'(\d+)\s+([NS])\s+(\d+)\'\s+(\d+)"',
-        text,
-        re.MULTILINE,
-    )
-    if place is None:
-        raise ValueError(f"无法解析出生地点: {path}")
-    lon_deg, lon_dir, lon_min, lon_sec, lat_deg, lat_dir, lat_min, lat_sec = place.groups()
-    lon = int(lon_deg) + int(lon_min) / 60 + int(lon_sec) / 3600
-    lat = int(lat_deg) + int(lat_min) / 60 + int(lat_sec) / 3600
-    if lon_dir == "W":
-        lon = -lon
-    if lat_dir == "S":
-        lat = -lat
-    date = datetime.strptime(date_text, "%B %d, %Y")
-    tz_match = re.search(
-        r"^Time Zone:\s+(\d+):(\d+):(\d+)\s+\((East|West)",
-        text,
-        re.MULTILINE,
-    )
-    if not tz_match:
-        raise ValueError(f"无法解析时区: {path}")
-    tz_offset = (
-        int(tz_match.group(1))
-        + int(tz_match.group(2)) / 60
-        + int(tz_match.group(3)) / 3600
-    )
-    if tz_match.group(4) == "West":
-        tz_offset = -tz_offset
-    tz_value: int | float = (
-        int(tz_offset) if float(tz_offset).is_integer() else tz_offset
-    )
-    ayanamsa_match = re.search(
-        r"^Ayanamsa:\s+(\d+)-(\d+)-([\d.]+)",
-        text,
-        re.MULTILINE,
-    )
-    ayanamsa = None
-    if ayanamsa_match:
-        ayanamsa = (
-            int(ayanamsa_match.group(1))
-            + int(ayanamsa_match.group(2)) / 60
-            + float(ayanamsa_match.group(3)) / 3600
-        )
-    return {
-        "date": date.strftime("%Y-%m-%d"),
-        "time": f"{hour:02d}:{minute:02d}:{second:02d}",
-        "timezone": tz_value,
-        "lat": lat,
-        "lon": lon,
-        "altitude": 0,
-        "ayanamsa": ayanamsa,
-        # case1–10 导出使用真交点
-        "true_nodes": SAMPLE_TXT.name
-        in {f"case{i}.txt" for i in range(1, 11)},
-        "include_extended_metrics": False,
-    }
 
 
 @pytest.fixture(scope="module")

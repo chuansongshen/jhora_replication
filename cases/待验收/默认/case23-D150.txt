@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  35       110   Indra
+Sun                    35       110   Indra
+Moon                   70       81    Sobhana
+Mars                   136      61    Chitra
+Mercury (R)            75       150   Parameswari
+Jupiter                107      44    Sodara
+Venus (R)              56       131   Sivaasivakari
+Saturn                 1        76    Mahaamaayaa
+Rahu                   21       96    Apavargaa
+Ketu                   21       96    Apavargaa
+Bhava Lagna            32       107   Kumaari
+Hora Lagna             31       106   Viswambharaa
+Ghati Lagna            30       105   Samaa
+Vighati Lagna          16       91    Somalataa
+Pranapada Lagna        18       18    Payaswini
+Sree Lagna             120      45    Surasundari
+Indu Lagna             70       81    Sobhana
+Bhrigu Bindu           47       47    Kaalaa/Karaalaa
+Kunda                  128      128   Isaani
+Dhooma                 101      101   Nirgatha
+Vyatipata              50       125   Dhanadaa
+Parivesha              50       125   Dhanadaa
+Indra Chapa            101      101   Nirgatha
+Upaketu                35       116   Achalaprabhaa
+Kaala                  21       21    Jarjhari
+Mrityu                 52       99    Nisaachari
+Artha Prahara          140      11    Maadhavi
+Yama Ghantaka          129      54    Nirmada
+Maandi                 125      26    Chambaka
+Gulika                 62       89    Sumanoharaa
+Prana Sphuta           90       90    Somavalli
+Deha Sphuta            20       131   Sivaasivakari
+Mrityu Sphuta          27       27    Daamini
+Sookshma TriSphuta     136      15    Kutila
+Tithi Sphuta           35       110   Indra
+Yoga Sphuta (Sun-Moon) 104      104   Saamadaa
+Rahu Tithi Sphuta      136      61    Chitra
+Kshetra Sphuta         13       13    Ghora
+Beeja Sphuta           49       49    Gahwaraa
+TriSphuta              18       93    Mudrikaa
+ChatusSphuta           53       98    Navaneetaa
+PanchaSphuta           75       75    Trailokya Mohanakari
+Yoga Sphuta            121      121   Haarini
+Avayoga Sphuta         4        147   Sragvi
+Varnada Lagna          6        145   Satayajnaa
+V2                     7        144   Sangaraa
+V3                     10       85    Jwaalaa
+V4                     11       86    Gadaa
+V5                     2        2     Vaishnavi
+V6                     3        3     Braahmi
+V7                     6        145   Satayajnaa
+V8                     7        144   Sangaraa
+V9                     10       85    Jwaalaa
+V10                    11       86    Gadaa
+V11                    2        2     Vaishnavi
+V12                    3        3     Braahmi
+
