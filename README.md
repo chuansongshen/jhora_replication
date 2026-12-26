@@ -1,202 +1,208 @@
-# jhora_replication
+# JHora Replication
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+**English** · [简体中文](README.zh-CN.md) | [Installation](#installation) · [Usage](#usage) · [Calculation profiles](#calculation-profiles) · [Output fields](#output-fields) · [Accuracy](#accuracy) · [Validation](#validation)
 
-English | [简体中文](README.zh-CN.md)
+`jhora_replication` is an open-source Python library for Vedic astrology. It aims to reproduce the chart calculations of **Jagannatha Hora 8.0 (JHora)** with high precision. Supply a birth date, local time, time zone and coordinates to calculate a chart locally with your chosen settings. The JHora desktop application is not required.
 
-`jhora_replication` is a Python project that aims to replicate the core chart calculation behavior of Jagannatha Hora, also known as JHora. It provides a programmatic `generate_chart` entry point for producing structured Vedic astrology chart data from birth details and a JHora-style configuration file.
+- **For chart research**, vary the birth time one second at a time to see when the Moon crosses a nakshatra boundary or changes signs in the Navamsa (D9). Keep the birth details fixed to compare Rahu and Ketu under true and mean node settings.
+- **For application development**, `generate_chart` returns a Python dictionary with the main chart, divisional charts, Panchanga and planetary strengths. Enable extended calculations to include house strengths and get major periods and subperiods across 12 dasha systems for batch analysis or reporting.
 
-This project is an independent open-source implementation. It is not affiliated with, endorsed by, or distributed by the Jagannatha Hora project.
-
-## Current Accuracy Against Jagannatha Hora
-
-All modules use one acceptance specification: [`docs/JHora复刻验收标准.md`](docs/JHora复刻验收标准.md).
-
-**Judgment rule (§3.2 / §3.3 / §10):** the formal pass upper bound is the **diagnostic line**. Values inside the diagnostic band (between the tighter target line and the diagnostic line) and allowed boundary cases (e.g. date-only Dasha off by ≤1 calendar day) count as **Pass**. Discrete mismatches or errors above the diagnostic line are **Fail**. Reference-invalid / not-yet-accepted items are neither pass nor fail.
-
-The suite covers **42 birth inputs and 47 reference exports**. Five of the 22 new inputs also have mean-node controls. **2,149 tests passed**, including **1,782 formal checks**, with no failures, skips or expected failures.
-
-- All 470 main chart longitudes match at the printed precision of 0.01″. All 75,482 Dasha rows match in names, order and start date.
-- The new exports match all 1,134 printed Shadbala components and all 1,512 D150 Division and Index pairs. Of the 486 Vimsottari start and end timestamps, 275 match to the second and 211 differ by one second. Adjacent periods share an endpoint, counted in both columns.
-- The new batch uses the same default INI but prints different divisional methods. Pass `jhora_profile="traditional"` and `include_extended_metrics=True` in the birth data to reproduce it. The table below covers the original 20 charts with the default `ini` profile.
-
-### Original 20 charts
-
-- The shipped INI sets `TrueNodes=1`, `UserSelectedAyanamsa=21`, `D3Preference=0`, and `D7Preference=0`. All main positions are tested using birth data and the INI alone. The maximum difference from the ten printed ayanamsas was `0.0049″`.
-- Supported ayanamsa IDs are 17 (True Citra) and 21 (True Pushya), checked against the [empirical JHora INI mapping](https://github.com/normalmystic/JHoraKit/blob/main/JHoraInternals.md). The offset `DeltaFromUserSelectedAyanamsa` is in degrees. An explicit `ayanamsa` overrides both selection and offset. An explicit `true_nodes` overrides the node setting.
-- With the default INI, all 720 Vimsopaka scores match at the precision of the printed tables. All 80 sets of top-ranked planets agree.
-- With extended metrics enabled, all 32,120 rows across 12 Dasha systems and 20 charts match in names, order and start date. Reusing the printed ayanamsas in ten text cases while leaving the PDFs unchanged gives 32,113 exact dates and seven one-day differences across five charts. The table below uses the default INI.
-
-### Formal acceptance model
-
-- The diagnostic limits define formal compatibility. Separate precision checks in section 9.5 require an exact date match for every period under the default INI.
-- Rasi, Nakshatra, Pada, Varga placement, and Dasha stage names/order must match exactly.
-- Boundary / diagnostic-band cases that still satisfy the rules above → Pass (including date-only Dasha with ≤1 calendar-day difference).
-- Default precision checks require grade A or higher. Of 2,770 comparable numeric fields, 2,758 match the printed values (S) and 12 meet the precision limits (A). All 200 main chart positions match at display precision. Dates and other discrete checks are counted separately.
-- Formal assert limits follow section 10’s diagnostic column (e.g. ordinary planets `36″`, Moon `10″`, special Lagna/Upagraha `5′`, Bhava Bala `0.03 Rupa`, date-only Dasha ≤1 day).
-
-### Measured results
-
-| Area | Measured vs JHora | Formal target (pass = ≤ diagnostic) | Status |
-| --- | --- | --- | --- |
-| Ordinary planetary longitudes (excluding Moon) | Max `0.0050″`, mean `0.0027″` (120 values) | Formal ≤36″ (target ≤10″) | ✅ Pass |
-| Moon longitude | Max `0.0047″`, mean `0.0023″` (20 values) | Formal ≤10″ (target ≤1″) | ✅ Pass |
-| Lagna | Max `0.0048″`, mean `0.0022″` (20 values) | Formal ≤1′ (target ≤30″) | ✅ Pass |
-| Rahu / Ketu | Max `0.00472″`, mean `0.0025″` (40 values) | Formal ≤36″ (target ≤10″) | ✅ Pass |
-| Nakshatra / Pada / Rasi / Navamsa labels | All `800` main body labels match (20×10×4) | Must match | ✅ Pass |
-| Birth Panchanga | All four names and numbers, printed percentages, and Hora lords match | Names/numbers must match | ✅ Pass |
-| Config-compatible Vargas D2–D144 | All 2,200 text and 1,900 PDF placements match | Every comparable placement must match | ✅ Pass |
-| Vimsopaka | 720 scores and percentages. Maximum differences of 0.005 points and 0.005 percentage points. All 80 sets of leaders agree | Printed precision, including ties | ✅ Pass |
-| Vaiseshikamsas | All 360 cells in the ten- and sixteen-division tables agree. A blank indicates fewer than two favorable divisions | Exact printed counts | ✅ Pass |
-| Chara Karaka and planetary states | 160 roles and 180 rows of age, alertness, mood and activity match | Exact match | ✅ Pass |
-| Time-based Upagrahas (Maandi, Gulika, Kaala, …) | Max `0.00513″`, mean `0.0025″` (80 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| Solar Upagrahas | Max `0.0050″`, mean `0.0030″` (50 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| Bhava / Hora / Ghati / Vighati Lagna | Max `0.00499″`, mean `0.00258″` (80 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| Varnada / Sree / Indu Lagna | Max `0.0049″`, mean `0.0025″` (50 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| Kunda | Max `0.0133″`, mean `0.0081″` (10 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| Pranapada | Max `0.00432″`, mean `0.00219″` (10 values) | Formal ≤5′ (target ≤1′) | ✅ Pass |
-| V2 to V12 | Maximum error of `0.0048″` across 110 longitudes | ≤5′ and matching categories | ✅ Pass |
-| Sphutas (§8.3) | Maximum error of `0.00495″` for 40 important points and `0.00511″` for 100 ordinary or multi-sum points | ≤2′ for important points, ≤5′ for others | ✅ Pass |
-| Vimsottari / Ashtottari | All 1,620 Vimsottari and 1,280 Ashtottari dates match | Names/order exact; date-only ≤1 day passes | ✅ Pass |
-| Tested Ashtakavarga scope | All 1,920 Bhinna values, 480 Pinda values including Lagna, and 120 PDF SAV totals match | Exact integer match | ✅ Pass |
-| Planetary Shadbala | All 700 cells match at two decimals. Maximum differences of 0.00495 virupa for totals and 0.00485 percentage points for strength. All distinguishable ranks agree | ≤0.01 per field and correct ranking | ✅ Pass |
-| DigBala | All `240/240` values match exactly | Formal difference ≤1 virupa | ✅ Pass |
-| DrigBala | Maximum difference of 0.00499 virupa (about 0.000083 Rupa) across 240 values | Formal ≤0.03 Rupa | ✅ Pass |
-| Lord’s bala / Bhava total | Maximum errors of 0.00495 virupa for lords, 0.00536 virupa for totals and 0.00495 Rupa for the Rupa column. Across five columns 1,198 of 1,200 cells and all 20 rankings match | Formal ≤0.03 Rupa and correct ranking | ✅ Pass |
-| Extended Dasa | Names, order and dates agree for all 29,220 rows across 200 tables | Names and order exact, dates within one day | ✅ Pass |
-| AL / A2–A11 / UL | All 240 signs match. The 120 longitudes in text exports have max error `0.00495″`, mean `0.0026″` | Formal ≤5′ (target ≤1′); signs exact | ✅ Pass |
-| BB (Bhrigu Bindu) | Max `0.00496″` across ten text exports | Formal ≤1′ (target ≤10″) | ✅ Pass |
-
-### Notes and extended output
-
-- Varga quality is judged by **boundary consistency**, not average error alone.
-- Real-world birth-time uncertainty does not relax software replication thresholds.
-- Common mismatch sources: Ayanāṃśa, true vs mean nodes, coordinates, timezone/DST, Varga rules.
-- The passing Moon and node measurements require the pinned DE431 Swiss Ephemeris data and JHora 8 compatibility mode; silent Moshier fallback is rejected by the formal tests.
-- Primary comparisons use birth details, the INI and an explicit calculation profile. JHora 8 compatibility uses the legacy ΔT table and True Pushya catalog, anchors the ayanamsa at birth UTC and applies the lunar coordinate conversion to the Moon and true nodes. See [sources and acceptance criteria](docs/JHora复刻验收标准.md#21-参考版本).
-- All shipped `YearDefinition` entries are 3. The default profile uses tropical solar years. The traditional profile uses sidereal solar returns inferred from the new exports. Mixed year definitions across systems remain unverified.
-- The time and longitude conventions, Mercury mean daily rate and annual corrections in planetary motion are inferred. The new exports cover 00, 01, 30 and 59 seconds within a minute, sub-minute coordinates and negative time zones. Two Bhava totals still differ at the last displayed digit, in house 8 of case13 and house 3 of case20.
-- The suite checks all 22 divisional charts in each text export (D2 through D144) and all 19 in each PDF (D2 through D60), including the variants printed in chart titles.
-- JHora 8 mode uses true solar center crossings, retains full elapsed time for Pranapada and adjusts the ayanamsa at each time-based Upagraha. Solar returns use ΔT for each period.
-- Extended output covers all 68 position rows per text chart and all 18 per PDF. The field `Yoga Sphuta` corresponds to `Yoga Sphuta (Sun-Moon)`. The second printed `Yoga Sphuta` appears as `Yogi Sphuta`. Both `mrityu_sphuta` and `sookshma_trisphuta` remain available.
-- Tests cover the first cycle of the four new systems under the shipped INI. Only case19 distinguishes the inferred Sudasa rule that prioritizes lord parity when multiple signs in a group contain exalted classical planets. The inferred 6° solar separation threshold for Kopita needs more boundary examples.
-- The [Chara Karaka calculation](https://www.vedicastrologer.org/articles/c_karaka.pdf#page=4) and [activity states](https://www.vedicastrologer.org/articles/vedic_astro_textbook.pdf#page=204) follow P. V. R. Narasimha Rao’s descriptions.
-- Every valid DigBala, full Bhava, extended Dasa, and Arudha reference executes; no valid-reference mismatch is hidden by `skip` or `xfail`.
-- Arudha equal-house midpoint exceptions, dynamic Scorpio/Aquarius co-lords, and reversed node advancement follow the active JHora settings.
-
-**How to enable:** `birth_data["include_extended_metrics"] = True` (default `False`).
-
-**Code:** `jhora_replication/bala.py`, `dasa_ext.py`, `aux_markers.py`; tests in `tests/test_bhava_bala_dasa_extensions.py`.
-
-The suite uses ten original text exports, ten original PDFs and 27 new export bundles. See the [acceptance specification](docs/JHora复刻验收标准.md).
-
-#### Extended output keys
-
-| Key | Content |
-| --- | --- |
-| `vedic["bhava_bala"]` | 12-house table: `bhava_bala`, `in_rupas`, `lords_bala`, `digbala`, `drigbala` |
-| Top-level and `vedic` `shadbala` | Planet indices 0–6. `virupas` retains the legacy alias `rupas`. Use `in_rupas` for Rupa, `strength` for the full-precision ratio, `strength_percent` for the percentage, plus `ishta_phala` and `kashta_phala` |
-| `vedic["ashtakavarga"]["pinda"]` | `sodhya`, `rasi` and `graha` each include Lagna and seven planets. Existing graha iterators now also see Lagna |
-| `vedic["extended_dasa"]` | `lagna_kendradi`, `drigdasa`, `shoola`, `niryana_shoola`, `yogini`, `vimsottari_tribhagi`, `moola`, `kalachakra`, `narayana`, `sudasa` and `*_maha_sequence`. Kalachakra includes `maha_pada` and `antara_pada` |
-| `vedic["aux_markers"]` | `SL`, `BB`, `PP` and, under the default profile, `AL`, `A2`–`A11`, `UL`. Longitudes also appear in `planet_longitudes` |
-| `vedic["panchanga"]` | Birth Tithi, Nakshatra, Yoga, and Karana with number and fraction/percent left |
-| `vedic["calculation_config"]` | Effective ayanamsa, node mode, house-system id/name, cusp placement, aspect rule, and source year settings |
-| `vedic["chara_karakas"]`, `vedic["planet_states"]` | Role assignments and each planet’s age, alertness, moods and activity |
-| `vimsopaka` at the top level and in `vedic` | Favorable division count, division names and score out of 20 by method and planet index (Sun 0 through Ketu 8) |
-| top-level `vargas` | Configured D2–D150 placements, in-Varga longitude, and selected method |
-| `vedic["nadyamsa"]` | Nonuniform D150 `division` and `index`, separate from the generic equal division chart |
-| `vedic["solar_events"]`, `vedic["vimsottari_maha"]` | Local sunrise and sunset, Janma Ghatis, Hora Lord and nine local period boundaries with start and end timestamps |
-| `vedic["arudha_signs"]` | Traditional extended results give AL through UL by sign without assigning inferred longitudes |
-| `shadbala[p]["cheshta_bala"]` | Displayed motion strength. The total uses `chesta`, which is zero for the Sun and Moon |
-| top-level `mc` / `cusps` | Sidereal MC and 12 reference longitudes for the configured 30° equal-house system |
-
-#### Reference coverage notes
-
-- Panchanga transition times: not in exports.
-- The nonuniform D150 table has no Rasi column. The name check covers consistency within the reference data only.
-- The new exports cover negative and fractional UTC offsets, mean nodes and divisional boundaries. Synthetic tests are counted separately.
-- Ephemeris: pinned DE431 data; runtime Swiss Ephemeris `2.10.03` (reference environment notes `2.02.01`).
-- PDF checks cover printed fields. Arudha signs are visible, while exact Arudha longitudes, Sphuta and Bhrigu Bindu longitudes, and remaining percentages for Yoga and Karana are checked only in the text exports.
+**How closely do the results match JHora?** Across [47 reference exports](#accuracy), all 470 main-chart longitudes match at the displayed precision of 0.01″. Period names, order and start dates agree across all 75,482 dasha rows. In the 27 exports with second-level timestamps, Vimsottari major period boundaries differ by at most one second.
 
 ## Installation
+
+Use Python 3.10 or later. Run these commands from the repository root. In Windows PowerShell, replace the second line with `.\.venv\Scripts\Activate.ps1`.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[test,dev]"
-python -m pip check
+python -m pip install -e .
 python scripts/install_ephemeris.py
 ```
 
-Requires Python 3.10 or newer. The final command installs and validates the two pinned DE431 Swiss Ephemeris data files needed for the formal Moon/node accuracy. For an offline installation, pass `--source-dir /path/to/files`.
+The last command downloads the pinned DE431 ephemeris files `sepl_18.se1` and `semo_18.se1` to `ephe/` and verifies their SHA-256 hashes. For offline installation, append `--source-dir /path/to/ephe` to that command, pointing to a directory containing both files.
 
 ## Usage
 
-Use a UTC hour offset such as `5.5` or an IANA zone such as `Asia/Shanghai` for `timezone`. Zone offsets are evaluated at birth. A skipped local time raises an error. For a repeated time the earlier occurrence is used unless `time` contains an explicit offset.
+[Case 27](cases/待验收/默认/case27.txt) and [case 28](cases/待验收/默认/case28.txt) use the same location in Beijing, one second apart. They let you check how the Moon’s nakshatra and Navamsa placement change as it crosses a sign boundary.
 
 ```python
 from jhora_replication import generate_chart
 
 birth = {
-    "date": "1990-01-01",
-    "time": "12:00:00",
+    "date": "2025-03-22",
     "timezone": 8,
-    "lat": 39.9042,
-    "lon": 116.4074,
-    "altitude": 0,
-    # Enable Bhava Bala, ten extended Dasha systems and Arudha markers
+    "lat": 39.9,
+    "lon": 116 + 23 / 60,
+    "jhora_profile": "traditional",
+    "strict_ephemeris": True,
     "include_extended_metrics": True,
 }
 
-chart = generate_chart(birth, config_path="config/jhora.ini")
-print(chart["vedic"]["planet_longitudes"])
-print(chart["vedic"]["panchanga"]["tithi"])
-print(chart["vargas"]["Moon"]["D9"])
-print(chart["vimsopaka"]["shadvarga"][5][2])
-print(chart["vedic"]["chara_karakas"]["AK"])
-print(chart["vedic"]["planet_states"]["Moon"])
-print(chart["vedic"]["extended_dasa"]["sudasa"][0])
-print(chart["vedic"]["bhava_bala"]["digbala"])
-print(chart["vedic"]["extended_dasa"]["lagna_kendradi_maha_sequence"])
-print(chart["vedic"]["aux_markers"]["A2"])
+for time in ("02:03:03", "02:03:04"):
+    birth["time"] = time
+    chart = generate_chart(birth)
+    moon = chart["vedic"]["body_details"]["Moon"]
+    print(time, moon["rasi"], moon["nakshatra"], moon["pada"], moon["navamsa"])
 ```
+
+The two lines show local time, the Moon’s sign, nakshatra, pada and Navamsa (D9) sign.
+
+```text
+02:03:03 Sc Jye 4 Pi
+02:03:04 Sg Mool 1 Ar
+```
+
+The Moon moves from 29°59′59.74″ Scorpio (Sc) to 0°00′00.25″ Sagittarius (Sg). Its D9 placement changes from Pisces (Pi) to Aries (Ar).
+
+For your own chart, supply local `date` and `time`, with `lat` and `lon` in decimal degrees, positive north and east. `timezone` accepts a UTC offset in hours (such as `5.75` or `-3.5`) or a time zone name such as `Asia/Shanghai`. For named zones, a skipped local time raises an error. A repeated time defaults to its first occurrence unless you include a UTC offset in `time`.
+
+## Calculation profiles
+
+**Use `ini` for cases 1–20 and `traditional` for cases 21–42.** Both batches have identical default INI files, yet their JHora exports use different D3, D7, D10, D16, D24 and D60 methods. For other charts, check the divisional chart headings and node settings in the original export.
+
+| Reference exports | Settings in `birth` | Nodes |
+| --- | --- | --- |
+| [Cases 1–20](cases/) | Omit `jhora_profile` or set it to `"ini"` | True by default |
+| Cases 21–42 in the [default](cases/待验收/默认/) and [blind](cases/待验收/盲测/) groups | `"jhora_profile": "traditional"` | True |
+| Cases 21, 22, 27, 28 and 30 in the [mean-node group](cases/待验收/平均交点/) | Add `"true_nodes": False` to the `traditional` settings | Mean |
+
+- By default, `generate_chart` reads the **configuration file** [`config/jhora.ini`](config/jhora.ini) in the working directory. From another directory, use `generate_chart(birth, config_path="/path/to/config/jhora.ini")`. Explicit `true_nodes` and `ayanamsa` (in degrees) override the corresponding INI settings.
+- To select a different **ephemeris directory**, set `birth["ephemeris_path"]` or `JHORA_EPHE_PATH`. The example enables `strict_ephemeris` to raise an error if high-precision data is unavailable.
+- The example enables **extended calculations** with `include_extended_metrics` for house strengths, ten additional dasha systems and auxiliary markers. This option defaults to `False`.
+
+<details>
+<summary>How the profiles interpret the settings</summary>
+
+The bundled INI selects True Pushya ([ID 21](https://github.com/normalmystic/JHoraKit/blob/main/JHoraInternals.md)), true nodes and tropical solar years. The `ini` profile also supports True Citra (ID 17). The `traditional` profile requires JHora 8 compatibility and True Pushya. It uses the Sun at sunrise for special lagnas, eight Chara Karakas ranked by exact degree, sign-based Arudhas and sidereal solar returns for period boundaries. These rules were inferred from the [reference exports](docs/JHora复刻验收标准.md#22-输入必须完全一致).
+
+Inspect `chart["vedic"]["calculation_config"]` to check a run. `year_definition` retains the raw INI value, `effective_year_definition` records the year system used, and `jhora_profile` and `node_mode` identify the active profile and nodes.
+
+The [ephemeris notes](docs/JHora复刻验收标准.md#21-参考版本) document differences between JHora 8.0 and the current runtime. Chara Karaka ties and planetary activities follow P. V. R. Narasimha Rao’s [calculation notes](https://www.vedicastrologer.org/articles/c_karaka.pdf#page=4) and [chapter on planetary states](https://www.vedicastrologer.org/articles/vedic_astro_textbook.pdf#page=204).
+
+</details>
+
+## Output fields
+
+Use `vedic = chart["vedic"]` after the example above to try these lookups.
+
+| Result | Lookup | Contents |
+| --- | --- | --- |
+| Main chart | `vedic["body_details"]["Moon"]` | Lunar longitude, sign, nakshatra, pada and D9 sign. All longitudes are in `vedic["planet_longitudes"]` |
+| Divisional charts | `chart["vargas"]["Moon"]["D9"]` | Longitude within the division, sign and calculation method |
+| Unequal D150 | `vedic["nadyamsa"]["Moon"]` | `division` and `index` from JHora’s dedicated table. D150 in `vargas` uses equal divisions |
+| Panchanga and solar events | `vedic["panchanga"]`, `vedic["solar_events"]` | Tithi, Nakshatra, Yoga, Karana, local sunrise and sunset, Janma Ghatis and Hora lord |
+| Dashas | `vedic["vimsottari_maha"][0]` | `maha`, `start` and `end` for the first major period. See `vimsottari` and `ashtottari` for major and subperiods |
+| Strengths and scores | `chart["shadbala"]`, `chart["vimsopaka"]` | Six strength components for the seven planets, divisional scores and favorable divisions |
+| Extended results | `vedic["bhava_bala"]`, `vedic["extended_dasa"]`, `vedic["aux_markers"]` | House strengths, additional dashas and auxiliary points. In the traditional profile, `vedic["arudha_signs"]` holds AL through UL |
+| Runtime data | `vedic["ephemeris"]` | Data release, active backends and fallback status (`fallback_used`) |
+
+<details>
+<summary>Units, aliases and extended dasha systems</summary>
+
+- `chart["shadbala"][p]` uses planet IDs 0 (Sun) through 6 (Saturn). `rupas` is a legacy alias for the total in `virupas`. Use `in_rupas` for the converted value. `strength` is a ratio and `strength_percent` is a percentage. `cheshta_bala` matches the printed motion component. The total uses `chesta`, which is zero for the Sun and Moon.
+- `vedic["bhava_bala"]` contains `bhava_bala`, `in_rupas`, `lords_bala`, `digbala` and `drigbala`. Each of `sodhya`, `rasi` and `graha` in `vedic["ashtakavarga"]["pinda"]` includes Lagna and the seven planets.
+- `vedic["chara_karakas"]` maps roles to planets, and `vedic["planet_states"]` describes the nine planetary states. `chart["mc"]` and `chart["cusps"]` give the midheaven and twelve house reference longitudes.
+- `extended_dasa` contains `lagna_kendradi`, `drigdasa`, `shoola`, `niryana_shoola`, `yogini`, `vimsottari_tribhagi`, `moola`, `kalachakra`, `narayana` and `sudasa`, each with a corresponding `*_maha_sequence`.
+- `aux_markers` includes SL, BB and PP. The `ini` profile adds longitudes for AL, A2–A11 and UL. The `traditional` profile reports only signs for these Arudhas. JHora’s `Yoga Sphuta (Sun-Moon)` and `Yoga Sphuta` map to `Yoga Sphuta` and `Yogi Sphuta` respectively.
+
+</details>
+
+## Accuracy
+
+The fixed reference set contains **42 distinct birth inputs and 47 JHora 8.0 exports**. It covers 20 original inputs, 22 new inputs and five reruns with mean nodes. Each export contributes ten main-chart longitudes and 1,606 rows across 12 dasha systems.
+
+| Comparison | Original 20 | [Additional 27](docs/JHora补样清单.md) | Total |
+| --- | ---: | ---: | ---: |
+| Main-chart longitudes matching at 0.01″ | 200 / 200 | 270 / 270 | **470 / 470** |
+| Dasha names, order and start dates matching | 32,120 / 32,120 | 43,362 / 43,362 | **75,482 / 75,482** |
+| Numeric fields matching the displayed value (grade S) | 2,758 / 2,770 | 5,166 / 5,238 | **7,924 / 8,008** |
+| Different display, within the high-precision limit (grade A) | 12 | 72 | **84** |
+
+Numeric fields cover longitudes, ayanamsa and strengths, including the main-chart longitudes above. Dasha dates and divisional placements are counted separately. The maximum absolute error in main-chart longitude was below 0.005″. All 5,940 divisional placements, 1,134 displayed Shadbala components and 1,512 D150 division/index pairs in the additional exports matched.
+
+### Remaining differences and coverage limits
+
+- The **84 display differences** span Kunda (29), Bhava Bala (19), Sphuta (14), Shadbala (12), time-based Upagrahas (5) and special lagnas (5). The [difference reports](#validation) show raw values, errors and limits.
+- Only the 27 additional exports give **second-level timestamps** for nine Vimsottari major periods per chart. Of 486 start and end values, 275 match to the second and 211 differ by one second. A shared boundary counts once in each column. Subperiods and other dasha systems have date-only checks.
+- The **reference exports** omit a separate D150 sign column and Panchanga transition times. They cannot establish agreement beyond the printed precision.
+- The **first blind run** passed 282 of 300 checks across ten charts. After the fixes, those charts joined the regression set. Other configurations and new charts still require independent comparisons.
+
+[Formal acceptance](docs/JHora复刻验收标准.md) requires exact categorical results and numeric errors within each diagnostic limit. [Fixed-sample regression](docs/JHora复刻验收标准.md#95-固定样本的精度回归) also requires grade A or better for every graded field, identical dasha start dates and grade S for main-chart longitudes and the additional Shadbala components. Fields without valid references remain unverified.
+
+<details>
+<summary>Measured errors and formal limits for the original 20 charts</summary>
+
+The following results use ten text files and ten PDFs with the bundled INI, pinned DE431 data and extended calculations. The text files cover 22 divisional charts and the PDFs cover 19. The PDFs give only signs for Arudhas.
+
+| Area | Measured result | Formal limit or requirement |
+| --- | --- | --- |
+| Ordinary planetary longitudes (excluding Moon) | Max `0.0050″`, mean `0.0027″` (120 values) | ≤36″ (target ≤10″) |
+| Moon longitude | Max `0.0047″`, mean `0.0023″` (20 values) | ≤10″ (target ≤1″) |
+| Lagna | Max `0.0048″`, mean `0.0022″` (20 values) | ≤1′ (target ≤30″) |
+| Rahu / Ketu | Max `0.00472″`, mean `0.0025″` (40 values) | ≤36″ (target ≤10″) |
+| Nakshatra / Pada / Rasi / Navamsa labels | All `800` main body labels match (20×10×4) | Must match |
+| Birth Panchanga | All four names and numbers, printed percentages, and Hora lords match | Names/numbers must match |
+| Config-compatible Vargas D2–D144 | All 2,200 text and 1,900 PDF placements match | Every comparable placement must match |
+| Vimsopaka | 720 scores and percentages. Maximum differences of 0.005 points and 0.005 percentage points. All 80 sets of leaders agree | Printed precision, including ties |
+| Vaiseshikamsas | All 360 cells in the ten- and sixteen-division tables agree. A blank indicates fewer than two favorable divisions | Exact printed counts |
+| Chara Karaka and planetary states | 160 roles and 180 rows of age, alertness, mood and activity match | Exact match |
+| Time-based Upagrahas (Maandi, Gulika, Kaala, …) | Max `0.00513″`, mean `0.0025″` (80 values) | ≤5′ (target ≤1′) |
+| Solar Upagrahas | Max `0.0050″`, mean `0.0030″` (50 values) | ≤5′ (target ≤1′) |
+| Bhava / Hora / Ghati / Vighati Lagna | Max `0.00499″`, mean `0.00258″` (80 values) | ≤5′ (target ≤1′) |
+| Varnada / Sree / Indu Lagna | Max `0.0049″`, mean `0.0025″` (50 values) | ≤5′ (target ≤1′) |
+| Kunda | Max `0.0133″`, mean `0.0081″` (10 values) | ≤5′ (target ≤1′) |
+| Pranapada | Max `0.00432″`, mean `0.00219″` (10 values) | ≤5′ (target ≤1′) |
+| V2 to V12 | Maximum error of `0.0048″` across 110 longitudes | ≤5′ and matching categories |
+| Sphutas (`8.3) | Maximum error of `0.00495″` for 40 important points and `0.00511″` for 100 ordinary or multi-sum points | ≤2′ for important points, ≤5′ for others |
+| Vimsottari / Ashtottari | All 1,620 Vimsottari and 1,280 Ashtottari dates match | Exact names and order, dates within one day |
+| Tested Ashtakavarga scope | All 1,920 Bhinna values, 480 Pinda values including Lagna, and 120 PDF SAV totals match | Exact integer match |
+| Planetary Shadbala | All 700 cells match at two decimals. Maximum differences of 0.00495 virupa for totals and 0.00485 percentage points for strength. All distinguishable ranks agree | ≤0.01 per field and correct ranking |
+| DigBala | All `240/240` values match exactly | ≤1 virupa |
+| DrigBala | Maximum difference of 0.00499 virupa (about 0.000083 Rupa) across 240 values | ≤0.03 Rupa |
+| Lord’s bala / Bhava total | Maximum errors of 0.00495 virupa for lords, 0.00536 virupa for totals and 0.00495 Rupa for the Rupa column. Across five columns 1,198 of 1,200 cells and all 20 rankings match | ≤0.03 Rupa and correct ranking |
+| Extended Dasa | Names, order and dates agree for all 29,220 rows across 200 tables | Names and order exact, dates within one day |
+| AL / A2–A11 / UL | All 240 signs match. The 120 longitudes in text exports have max error `0.00495″`, mean `0.0026″` | ≤5′ (target ≤1′), signs exact |
+| BB (Bhrigu Bindu) | Max `0.00496″` across ten text exports | ≤1′ (target ≤10″) |
+
+The two differences in displayed house strength totals occur in house 8 of case 13 and house 3 of case 20. A separate sensitivity check used the rounded ayanamsa from each text export and kept the default settings for the PDFs. Seven start dates across five charts then differed by one day.
+
+Only case 19 distinguishes the inferred Sudasa rule for breaking ties by the parity of the sign lord. This rule and the inferred 6° solar separation threshold for Kopita need more reference cases.
+
+</details>
 
 ## Validation
 
+Run these commands in the environment created above. The full suite includes the formal acceptance tests, so you can skip the third line when running the entire suite.
+
 ```bash
+python -m pip install -e ".[test]"
+python -m pip check
 python -m pytest -q -ra jhora_replication/tests/test_formal_acceptance.py
 python -m pytest -q -ra jhora_replication/tests
 python -m scripts.compare_jhora --output-dir tmp/jhora
 ```
 
-- Tests read the original ten text files and ten PDFs plus 27 export bundles in `cases/待验收/`. No extraction step is needed.
-- The comparison command writes `precision-summary.csv` (grades), `precision-fields.csv` (numeric details) and `precision-differences.csv` (numeric rows below S), plus two date comparisons and the default Shadbala results. A date file with only its header means every date matched.
-- `supplement-summary.csv` summarizes each export. `supplement-maha.csv` and `supplement-d150.csv` give the endpoint and division comparisons. Per-group reports are in `supplement/`.
-- Formal acceptance checks live in `jhora_replication/tests/test_formal_acceptance.py`.
-- Formal numeric thresholds are centralized at the top of that file, as required by section 9.4 of the acceptance specification.
-- Extended-metric tests live in `jhora_replication/tests/test_bhava_bala_dasa_extensions.py`.
-- Arudha rule tests live in `jhora_replication/tests/test_aux_marker_rules.py`.
-- `python scripts/extract_pdf_metrics.py` writes `*_metrics_extract.txt` and updates the metrics section of an existing full export. It never creates a partial `caseN.txt`.
+Tests read the ten text files and ten PDFs at the top level of [`cases/`](cases/) and the 27 sets of exports in the [sample index](cases/待验收/索引.csv). The [reading copies](cases/阅读版/) add no cases. The latest run passed all 2,149 tests, including 1,782 formal acceptance tests.
+
+The last command writes the comparison reports to `tmp/jhora/`.
+
+| What to check | Files |
+| --- | --- |
+| Grades, individual values and differences below grade S for the original 20 charts | `precision-summary.csv`, `precision-fields.csv`, `precision-differences.csv` |
+| Start date differences for default and printed ayanamsa runs, plus planetary strengths | `dasha-default.csv`, `dasha-printed.csv`, `shadbala.csv` |
+| Additional charts, major period times and D150 breakdowns | `supplement-summary.csv`, `supplement-maha.csv`, `supplement-d150.csv` |
+| The 72 display differences in the additional exports | `supplement/<group>/precision-differences.csv` for each group (`默认`, `盲测`, `平均交点`) |
 
 ## Project Layout
 
-| Path | Purpose |
+| Purpose | Files |
 | --- | --- |
-| `jhora_replication/engine.py` | Main chart generation entry point |
-| `jhora_replication/bala.py` | Bhava Bala, Shadbala, Phala and Pinda |
-| `jhora_replication/dasa_ext.py` | Ten extended Dasha systems, solar returns and subperiod dates |
-| `jhora_replication/planet_states.py` | Chara Karaka, planetary states and relationships |
-| `jhora_replication/aux_markers.py` | AL, A2–A11, UL, SL, BB, PP |
-| `jhora_replication/panchanga.py` | Birth Tithi, Nakshatra, Yoga, and Karana |
-| `jhora_replication/varga.py` | Configured divisional charts, placements and Vimsopaka scores |
-| `jhora_replication/config.py` | Runtime configuration loading |
-| `jhora_replication/jhora_config.py` | JHora INI parsing |
-| `jhora_replication/postprocess.py` | Result normalization after calculation |
-| `jhora_replication/tests/` | Pytest regression tests |
-| `scripts/extract_pdf_metrics.py` | Extract metrics from `cases/*.pdf` |
-| `config/jhora.ini` | Default JHora-style configuration |
-| `cases/` | Original case1–20 and the case21–42 exports with mean-node controls in `待验收/` |
+| Chart generation | [Entry point](jhora_replication/engine.py) · [Configuration](jhora_replication/config.py) · [INI parser](jhora_replication/jhora_config.py) · [Ephemeris](jhora_replication/ephemeris.py) · [Post-processing](jhora_replication/postprocess.py) |
+| Calculations | [Vargas](jhora_replication/varga.py) · [Strengths](jhora_replication/bala.py) · [Dashas](jhora_replication/dasa_ext.py) · [Planetary states](jhora_replication/planet_states.py) · [Auxiliary points](jhora_replication/aux_markers.py) · [Panchanga](jhora_replication/panchanga.py) |
+| Acceptance and tests | [Acceptance criteria](docs/JHora复刻验收标准.md) · [Thresholds and tests](jhora_replication/tests/test_formal_acceptance.py) · [Full suite](jhora_replication/tests/) · [Sample coverage](docs/JHora补样清单.md) |
+| Data tools | [Ephemeris installer](scripts/install_ephemeris.py) · [Comparison reports](scripts/compare_jhora.py) · [PDF metrics](scripts/extract_pdf_metrics.py) · [Reference exports](cases/待验收/README.md) |
 
 ## License
 
-This project is released under the [MIT License](LICENSE), a permissive open-source license.
+The project code is available under the [MIT License](LICENSE). This independent project is unaffiliated with Jagannatha Hora.
