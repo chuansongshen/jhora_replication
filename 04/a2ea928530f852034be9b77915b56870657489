@@ -1,0 +1,19 @@
+AGENTS.md
+  s_188e0c2ca90bc6::t_2b8eaf21c90409 1,3,5,7-9,11,13-15,17,19-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04a2ea928530f852034be9b77915b56870657489",
+  "prompts": {},
+  "sessions": {
+    "s_188e0c2ca90bc6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac07-29cc-7fd3-a116-260697f339c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zhaowentao <zhaowentao@cmhi.chinamobile.com>"
+    }
+  }
+}
