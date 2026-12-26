@@ -1,30 +1,23 @@
-# Repository Guidelines
+# JHora 复刻开发指南
 
-## 项目结构与模块组织
+本项目用 Python 3.10+ 复现 Jagannatha Hora 的排盘结果。以下命令均在仓库根目录执行。`generate_chart` 默认从当前工作目录读取 `config/jhora.ini`。
 
-本仓库是一个 Python 包，用于复现 Jagannatha Hora 的占星计算逻辑。核心代码位于 `jhora_replication/`：`engine.py` 提供主要入口与校验流程，`config.py`、`jhora_config.py` 负责配置读取，`postprocess.py` 处理结果修正。测试放在 `jhora_replication/tests/`，命名为 `test_*.py`。默认配置位于 `config/jhora.ini`。JHora 案例样本统一放在 `cases/`，随仓库提交并作为回归基准。
+## 定位与开发
 
-## 构建、测试与本地开发命令
+- 排盘入口在 `jhora_replication/engine.py`。排查配置时看同目录的 `config.py` 和 `jhora_config.py`，排查结果修正时看 `postprocess.py`。各计算模块见 [中文说明的项目结构](README.zh-CN.md#项目结构)。
+- 首次搭建环境按 [安装说明](README.zh-CN.md#安装) 操作。正式验收需要锁定的 DE431 星历，缺失时运行 `python scripts/install_ephemeris.py`，离线可追加 `--source-dir <星历目录>`。
+- 遵循 PEP 8，使用 4 空格缩进，优先复用现有实现和依赖。仅格式化本次改动的代码。排查问题时可设置 `JHORA_LOG_LEVEL=DEBUG`。
 
-- `python -m venv .venv && source .venv/bin/activate`：创建并启用本地虚拟环境。
-- `python -m pip install -e ".[test,dev]"`：以可编辑方式安装项目及测试、开发工具。
-- `python -m pytest jhora_replication/tests`：运行全部测试。
-- `python -m black jhora_replication && python -m isort jhora_replication`：格式化源码。
-- `python -m flake8 jhora_replication`：检查常见代码风格问题。
-- `python -m mypy jhora_replication`：运行类型检查。
+## 修改计算逻辑
 
-## 编码风格与命名约定
+1. 用 `cases/case*.txt` 中的 JHora 导出结果复现差异。先核对出生时间、时区、经纬度、岁差、真／平均交点及分盘设置，再检查算法。
+2. 按 [复刻验收标准](docs/JHora复刻验收标准.md) 第 3、9、10 节逐项比较。离散结果必须完全一致，连续误差以**诊断线**为通过上界。角度用环形差值，报告最大误差。正式阈值集中在 `jhora_replication/tests/test_formal_acceptance.py`。
+3. 有效样本暴露算法错误时，修复实现并保留回归用例。不得为通过测试改写参考值、放宽阈值或用 `skip`、`xfail` 隐藏差异。参考缺失或无效时说明原因，标为未验收。
 
-使用 Python 3.10+。遵循 PEP 8，缩进使用 4 个空格。模块、函数、变量使用 `snake_case`，类使用 `PascalCase`，常量使用 `UPPER_CASE`。优先使用标准库和 `pyproject.toml` 中已有依赖。新增逻辑应包含清晰错误处理、必要日志，并保持注释简短，解释“为什么”而不是重复代码。
+## 验证与提交
 
-## 测试指南
-
-测试框架为 `pytest`，可结合 `hypothesis` 编写边界输入测试。新增功能或修复问题时，应在 `jhora_replication/tests/` 添加对应 `test_*.py` 或扩展现有测试。涉及计算结果时，优先使用 `cases/` 中的本地参考文本或 `config/jhora.ini` 构造可复现用例；缺少本地案例时，案例对照测试会自动跳过。提交前至少运行 `python -m pytest jhora_replication/tests`。
-
-## 提交与 Pull Request 指南
-
-当前工作目录没有可读取的 Git 历史，无法归纳既有提交格式。建议使用简短祈使句或 Conventional Commits，例如 `fix: validate numeric timezone`、`test: add tajaka regression case`。Pull Request 应说明变更目的、主要影响、测试结果；若修改配置、输出结构或参考数据，请列出兼容性影响并关联相关 Issue。
-
-## 安全与配置提示
-
-不要提交本地虚拟环境、缓存或临时输出。默认配置文件为 `config/jhora.ini`。运行时日志级别可通过 `JHORA_LOG_LEVEL` 调整，例如 `JHORA_LOG_LEVEL=DEBUG python -m pytest`。
+- 新增功能或修复问题时，在 `jhora_replication/tests/test_*.py` 中补充对应测试，覆盖受影响的边界。可用 `hypothesis` 生成边界输入。
+- 核对复刻精度时运行 `python -m pytest -q -ra jhora_replication/tests/test_formal_acceptance.py`。
+- 提交前运行全量测试 `python -m pytest -q -ra jhora_replication/tests`，说明失败、跳过或未验证的范围。
+- 提交信息建议沿用 `fix:`、`test:`、`docs:` 等前缀。排除本地星历目录 `ephe/`、虚拟环境、缓存和临时输出。
+- PR 说明变更目的、影响和测试结果，关联相关 Issue。修改配置、输出结构或参考数据时，说明依据和兼容性影响。
