@@ -1,0 +1,638 @@
+cases/第三轮/A/case74-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case81.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case95-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case73-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+jhora_replication/config.py
+  s_78854bb0087656::t_8755242804a6f8 239-243,245,250-251,253-254
+  s_78854bb0087656::t_d854a2762a6f88 244,246-249,252
+cases/第三轮/A/case72.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case82.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case86.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case94-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case73-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case94.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case92.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case86-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case74-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/jhora.ini
+  s_78854bb0087656::t_0d0621200220e6 1-789
+cases/第三轮/B/case96-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/配置/A-重启/case25-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_5587e771251e9c 1-14
+cases/第三轮/B/case96.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第二轮/配置/A-重启/jhora.ini
+  s_fd7ee8874e7f7e::t_5587e771251e9c 1-789
+cases/第二轮/配置/B-即时/case25-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_075963543dfd9f 1-14
+cases/第三轮/B/case82-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case84.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case83-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/定向/case47-Shadbala.txt
+  s_fd7ee8874e7f7e::t_1a6b303ecb6006 1-10
+cases/第三轮/A/case70.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+jhora_replication/tests/test_rust_parity.py
+  s_5dc5ed91d06283::t_002c94a4a25864 38-46,60-65,70-76,78-80,86-89,93-96,109-121,123-125,137-141,149-153
+  s_5dc5ed91d06283::t_3a3b7e953d115f 1-3,5-17,37,47-58,67-69,77,81-85,90-92,97-108,122,126-136,142-144,147-148,154-158
+  s_5dc5ed91d06283::t_e7e44dbed584a1 4,59,66,145-146
+  s_5dc5ed91d06283::t_203ef59ee00df1 18-36
+cases/第二轮/定向/case45-Shadbala.txt
+  s_fd7ee8874e7f7e::t_bc758027756db6 1-10
+jhora_replication/tests/test_precision_boundaries.py
+  s_78854bb0087656::t_b2dacd3e2ce033 15,231-263
+  s_78854bb0087656::t_eb1d6f6ae1c0bd 223-227
+  s_78854bb0087656::t_d854a2762a6f88 312-321
+  s_78854bb0087656::t_067a025f2f911c 11,297-311
+  s_78854bb0087656::t_b13fc1318a0685 264-265
+cases/第三轮/B/case81-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case91-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case69.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case89-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case92-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case98.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/A/case69-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第二轮/配置/A-重启/case25.txt
+  s_fd7ee8874e7f7e::t_5587e771251e9c 1-995
+cases/第三轮/B/case95.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case80-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+docs/JHora第三轮验收结果.md
+  s_78854bb0087656::t_d8e115632588ac 49,79
+  s_78854bb0087656::t_4e8440a737c227 1-48,50-78,80-93
+cases/第三轮/B/case91-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+docs/JHora第二轮验收结果.md
+  s_78854bb0087656::t_6eece170caee00 1-62
+cases/第三轮/B/case93-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/A/case73.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case79-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case95-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case88-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case83-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case79.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/A/case78-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第二轮/定向/case47-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_1a6b303ecb6006 1-14
+cases/第三轮/B/case90-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case72-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case78-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case84-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case88-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case98-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/配置/B-即时/case25.txt
+  s_fd7ee8874e7f7e::t_075963543dfd9f 1-1007
+cases/第三轮/B/case92-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case78.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/A/case69-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/说明.txt
+  s_fd7ee8874e7f7e::t_fc14a72917786c 1-36
+cases/第三轮/A/case70-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case83.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第二轮/配置/B-即时/jhora.ini
+  s_fd7ee8874e7f7e::t_075963543dfd9f 1-789
+cases/第三轮/B/case91.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+docs/JHora第二轮采样要求.md
+  s_80ea580e84df45::t_1afe8143a8a38f 1-65
+jhora_replication/dasa_ext.py
+  s_78854bb0087656::t_264e575dfcb358 399,402,409-411
+  s_78854bb0087656::t_53ed7076d52073 727-729
+  s_78854bb0087656::t_c7288a1ea9750f 401,660,789-793,795-797,1000
+  s_78854bb0087656::t_9de25ef5607df6 522-525,527,535-536,551
+  s_78854bb0087656::t_9c71ee76a17c77 316-323,325-333,335,337-352,354
+  s_78854bb0087656::t_92104d01c93067 15,526,532-533
+  s_78854bb0087656::t_3998c0fbd79575 519,562-569
+  s_78854bb0087656::t_f8ba8f61877803 528-531,534
+  s_78854bb0087656::t_08a77b57c7c45d 357,359-361,365-387,403-406
+  s_78854bb0087656::t_d24b62a0ebce8d 572-574,819,825-826,934,953-955
+  s_78854bb0087656::t_d11f9e40e71225 746,758,917-926,932,935-943,947,952
+  s_78854bb0087656::t_5e64a2ffe6d792 248-249,284-285,709-713
+  s_78854bb0087656::t_f977d92df50cd4 749,751-757
+  s_78854bb0087656::t_f2d679ebd76a24 400
+  s_78854bb0087656::t_e00d963593ad99 747
+  s_78854bb0087656::t_99c648ef385cd7 308-309
+cases/第三轮/A/case71-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case93-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+docs/JHora第三轮采样要求.md
+  s_78854bb0087656::t_1f4365f7056d5c 44,58
+  s_78854bb0087656::t_65c7e02bc38887 1-34,36-43,45-57,59-65
+  s_78854bb0087656::t_05d0a6415b2063 35
+cases/第三轮/B/case93.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case87.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case91-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case87-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/A/case76.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/A/case70-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第二轮/定向/jhora.ini
+  s_fd7ee8874e7f7e::t_7710e79cad853b 1-789
+cases/第三轮/A/case71-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case81-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case85.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+jhora_replication/tests/test_dasa_ext_rules.py
+  s_78854bb0087656::t_d854a2762a6f88 49-61,79-80
+  s_78854bb0087656::t_b2dacd3e2ce033 6-7,48,62-67,69-78,155-176
+  s_78854bb0087656::t_37a1f81dc27598 68
+  s_78854bb0087656::t_188d4d548d641b 177-178
+cases/第三轮/B/case97-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case73-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case74-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+config/jhora.ini
+  s_78854bb0087656::t_db23323e88e72e 17,20,23,26,28,31,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260,262,264,266,268,270,272,274,276,278,280,282,284,286,288,290,292,294,296,298,300,302,304,306,308,310,312,314,316,318,320,322,324,326,328,330,332,334,336,338,340,342,344,346,348,350,352,354,356,358,360,388,415,453
+cases/第二轮/盲测/case59-D150.txt
+  s_fd7ee8874e7f7e::t_c3c570ed84d421 1-59
+cases/第三轮/B/case79-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+docs/JHora第三轮录入表.csv
+  s_78854bb0087656::t_cf8e115fd56c9d 8,15,19,28
+  s_78854bb0087656::t_91feb9eaf50911 1-7,9-14,16-18,20-27,29-31
+docs/JHora第三轮回归对照.csv
+  s_78854bb0087656::t_67a1ff01126ff3 1-31
+cases/第三轮/A/case77-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+jhora_replication/engine.py
+  s_78854bb0087656::t_72f21dfb1aea9f 758-762,764-765,767
+  s_78854bb0087656::t_92104d01c93067 417,436-438,469-472
+  s_78854bb0087656::t_d11f9e40e71225 335,367,369-380,756,789
+  s_78854bb0087656::t_37a1f81dc27598 705
+  s_78854bb0087656::t_8755242804a6f8 340-341,368,381,414-415,455,457-458,587,594,713,749,778-781,892,953,967,997
+  s_78854bb0087656::t_002dba0f179eba 706-707,927-929
+cases/第三轮/B/case87-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case85-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case87-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case76-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case89.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/A/case78-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+docs/JHora第三轮逐盘结果.csv
+  s_78854bb0087656::t_8cbc2c5c998316 1-31
+cases/第三轮/A/case72-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/配置/A-即时/case25-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_49e11012d0d508 1-14
+jhora_replication/tests/test_review_regressions.py
+  s_78854bb0087656::t_d24b62a0ebce8d 71
+cases/第三轮/A/case76-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case94-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case80-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case76-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case72-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case94-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case90.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case86-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第二轮/配置/B-重启/case25.txt
+  s_fd7ee8874e7f7e::t_f43eff99a77ddb 1-1007
+cases/第三轮/A/case69-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case92-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case95-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case97.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/B/case98-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case93-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/配置/B-重启/jhora.ini
+  s_fd7ee8874e7f7e::t_f43eff99a77ddb 1-789
+cases/第三轮/B/case84-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+README.md
+  s_78854bb0087656::t_11d6f5011b4082 10,70-71,118,120-125,127,131-132,134,159,165,168,173,175,191,200
+  s_78854bb0087656::t_870109550c4abc 62,64,66-69,73,82,84,98,112,133,136,147,155,158,161-162,170
+  s_78854bb0087656::t_13927c4d209eab 72
+cases/第三轮/B/case90-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+scripts/extract_pdf_metrics.py
+  s_78854bb0087656::t_37a1f81dc27598 306,325-326
+  s_78854bb0087656::t_53d7cb9963e5cd 320,327-339
+cases/第三轮/B/case82-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case89-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case96-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case96-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case97-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+jhora_replication/tests/supplement.py
+  s_78854bb0087656::t_d11f9e40e71225 160
+  s_78854bb0087656::t_e57074b4601583 16,23,27-30,37,40-45,48-50,56-58,65-72,77-78,84,95
+  s_78854bb0087656::t_53d7cb9963e5cd 17,24-25,32-33,38-39,59-64
+docs/JHora复刻验收标准.md
+  s_78854bb0087656::t_daacc046fd3981 39,372,374,382-383,398,405
+  s_78854bb0087656::t_77d0cc91216bbd 37,381,384,399-400,406-408
+cases/第三轮/A/case75-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+jhora_replication/planet_states.py
+  s_78854bb0087656::t_002dba0f179eba 29,31,50-52
+cases/第二轮/定向/case47.txt
+  s_fd7ee8874e7f7e::t_1a6b303ecb6006 1-995
+cases/第三轮/B/case89-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case83-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+jhora_replication/panchanga.py
+  s_78854bb0087656::t_5e64a2ffe6d792 83
+  s_78854bb0087656::t_c7288a1ea9750f 48
+jhora_replication/varga.py
+  s_78854bb0087656::t_d24b62a0ebce8d 42,45,48,51,54,56,59
+  s_78854bb0087656::t_002dba0f179eba 108-110,113-122
+  s_78854bb0087656::t_eb1d6f6ae1c0bd 81-107,111,127
+  s_78854bb0087656::t_d11f9e40e71225 139
+cases/第三轮/A/case71.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/A/case77.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case85-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+jhora_replication/bala.py
+  s_78854bb0087656::t_d24b62a0ebce8d 17,401,413,415-416
+  s_78854bb0087656::t_5e64a2ffe6d792 323-326
+  s_78854bb0087656::t_b2ba983263ac0d 426,432-438
+cases/第三轮/A/case75-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/A/case77-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case81-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case85-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/定向/case45.txt
+  s_fd7ee8874e7f7e::t_bc758027756db6 1-995
+cases/第二轮/配置/A-即时/case25.txt
+  s_fd7ee8874e7f7e::t_49e11012d0d508 1-995
+docs/JHora补样清单.md
+  s_80ea580e84df45::t_8ec79b8f33410d 23-25
+cases/第三轮/B/case82-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+docs/JHora第三轮修复回归.md
+  s_78854bb0087656::t_133223db167808 1-22,24-43,51-64
+  s_78854bb0087656::t_b0b75a097c1f8a 23,44-50
+cases/第三轮/B/case79-Vimsottari.txt
+  s_78854bb0087656::t_0d0621200220e6 1-14
+cases/第三轮/B/case88.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第二轮/配置/A-即时/jhora.ini
+  s_fd7ee8874e7f7e::t_49e11012d0d508 1-789
+cases/第三轮/A/case71-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case77-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case80.txt
+  s_78854bb0087656::t_0d0621200220e6 1-1007
+cases/第三轮/说明.txt
+  s_78854bb0087656::t_0d0621200220e6 1-9
+cases/第三轮/B/case88-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/B/case84-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第二轮/配置/B-重启/case25-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_f43eff99a77ddb 1-14
+README.zh-CN.md
+  s_78854bb0087656::t_9e4d4485d03b2b 10,70-71,118,120-125,127,131-132,134,159,165,168,173,175,191,200
+  s_78854bb0087656::t_e6e6d431b92f16 62,64,66-69,73,82,84,98,112,133,136,147,155,158,161-162,170
+  s_78854bb0087656::t_2ae46561f261a1 72
+cases/第三轮/A/case75.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case86-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+jhora_replication/tests/test_formal_acceptance.py
+  s_78854bb0087656::t_067a025f2f911c 315,325-337
+  s_78854bb0087656::t_53d7cb9963e5cd 211-217,702-705,871,873,1011,1016,1020-1021
+  s_78854bb0087656::t_2d090e34a793d8 247-314,316-321,323-324,835,850,866-870,872,874
+  s_78854bb0087656::t_d854a2762a6f88 322,926
+  s_78854bb0087656::t_e57074b4601583 192,707-708,723,727
+cases/第三轮/A/jhora.ini
+  s_78854bb0087656::t_0d0621200220e6 1-789
+docs/JHora第二轮录入表.csv
+  s_80ea580e84df45::t_ac47df65cb505d 1-27
+cases/第二轮/定向/case47-D150.txt
+  s_fd7ee8874e7f7e::t_1a6b303ecb6006 1-59
+cases/第三轮/B/case90-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/A/case74.txt
+  s_78854bb0087656::t_0d0621200220e6 1-995
+cases/第三轮/B/case80-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第三轮/B/case97-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+scripts/compare_jhora.py
+  s_78854bb0087656::t_8e2f3163d8333d 94,138-139,160,203-212
+  s_78854bb0087656::t_e57074b4601583 95-100,104,122-125,157
+cases/第三轮/A/case70-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第三轮/A/case75-D150.txt
+  s_78854bb0087656::t_0d0621200220e6 1-59
+cases/第二轮/定向/case45-D150.txt
+  s_fd7ee8874e7f7e::t_bc758027756db6 1-59
+jhora_replication/aux_markers.py
+  s_78854bb0087656::t_c7288a1ea9750f 23-24,252-256
+cases/第三轮/B/case98-Shadbala.txt
+  s_78854bb0087656::t_0d0621200220e6 1-10
+cases/第二轮/定向/case43-D150.txt
+  s_fd7ee8874e7f7e::t_d55ea91753e669 1-59
+cases/第二轮/定向/case43-Shadbala.txt
+  s_fd7ee8874e7f7e::t_218734c71510c0 1-10
+cases/第二轮/定向/case43-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_32c76f8bd514b2 1-14
+cases/第二轮/定向/case43.txt
+  s_fd7ee8874e7f7e::t_f08ec002f7589d 1-995
+cases/第二轮/定向/case44-D150.txt
+  s_fd7ee8874e7f7e::t_7ea8737ec59b44 1-59
+cases/第二轮/定向/case44-Shadbala.txt
+  s_fd7ee8874e7f7e::t_0f8d64b0a804a2 1-10
+cases/第二轮/定向/case44-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_019539acf46dc4 1-14
+cases/第二轮/定向/case44.txt
+  s_fd7ee8874e7f7e::t_91dd3770ba729d 1-995
+cases/第二轮/定向/case45-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_98ce92a093932d 1-14
+cases/第二轮/定向/case46-D150.txt
+  s_fd7ee8874e7f7e::t_9768dad96454fb 1-59
+cases/第二轮/定向/case46-Shadbala.txt
+  s_fd7ee8874e7f7e::t_684edb61aa426a 1-10
+cases/第二轮/定向/case46-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_67c89f441c6049 1-14
+cases/第二轮/定向/case46.txt
+  s_fd7ee8874e7f7e::t_e1c8528662c46d 1-995
+cases/第二轮/定向/case48-D150.txt
+  s_fd7ee8874e7f7e::t_0ab4b270d75b6a 1-59
+cases/第二轮/定向/case48-Shadbala.txt
+  s_fd7ee8874e7f7e::t_9f504e14c48b46 1-10
+cases/第二轮/定向/case48-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_17da4895a14a4d 1-14
+cases/第二轮/定向/case48.txt
+  s_fd7ee8874e7f7e::t_3498d353a9833a 1-995
+cases/第二轮/盲测/case49-D150.txt
+  s_fd7ee8874e7f7e::t_725cd2b2db6b97 1-59
+cases/第二轮/盲测/case49-Shadbala.txt
+  s_fd7ee8874e7f7e::t_7b8fb5c6e18d37 1-10
+cases/第二轮/盲测/case49-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_f2fdb6676877f5 1-14
+cases/第二轮/盲测/case49.txt
+  s_fd7ee8874e7f7e::t_e646b1882d3801 1-995
+cases/第二轮/盲测/case50-D150.txt
+  s_fd7ee8874e7f7e::t_8167e65e15ccbd 1-59
+cases/第二轮/盲测/case50-Shadbala.txt
+  s_fd7ee8874e7f7e::t_013db02c0028cc 1-10
+cases/第二轮/盲测/case50-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_61643be7bcb41e 1-14
+cases/第二轮/盲测/case50.txt
+  s_fd7ee8874e7f7e::t_856252139fef14 1-995
+cases/第二轮/盲测/case51-D150.txt
+  s_fd7ee8874e7f7e::t_0fc84eb81c9111 1-59
+cases/第二轮/盲测/case51-Shadbala.txt
+  s_fd7ee8874e7f7e::t_8473a9e23d6fd2 1-10
+cases/第二轮/盲测/case51-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_a66b4bec302d4f 1-14
+cases/第二轮/盲测/case51.txt
+  s_fd7ee8874e7f7e::t_fe0ae6dc8924ac 1-995
+cases/第二轮/盲测/case52-D150.txt
+  s_fd7ee8874e7f7e::t_ea242bfeccad96 1-59
+cases/第二轮/盲测/case52-Shadbala.txt
+  s_fd7ee8874e7f7e::t_7225a9734ffcd4 1-10
+cases/第二轮/盲测/case52-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_47b3f794f64b35 1-14
+cases/第二轮/盲测/case52.txt
+  s_fd7ee8874e7f7e::t_8bbb86269eea72 1-995
+cases/第二轮/盲测/case53-D150.txt
+  s_fd7ee8874e7f7e::t_fb097732ec0799 1-59
+cases/第二轮/盲测/case53-Shadbala.txt
+  s_fd7ee8874e7f7e::t_b7b1f94d79ab47 1-10
+cases/第二轮/盲测/case53-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_a231b5d0621f5f 1-14
+cases/第二轮/盲测/case53.txt
+  s_fd7ee8874e7f7e::t_2789c69f081210 1-995
+cases/第二轮/盲测/case54-D150.txt
+  s_fd7ee8874e7f7e::t_7847ab32fbbee9 1-59
+cases/第二轮/盲测/case54-Shadbala.txt
+  s_fd7ee8874e7f7e::t_f97cc3127ceaf8 1-10
+cases/第二轮/盲测/case54-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_4e7d1cefa27f53 1-14
+cases/第二轮/盲测/case54.txt
+  s_fd7ee8874e7f7e::t_d3b99297af141d 1-995
+cases/第二轮/盲测/case55-D150.txt
+  s_fd7ee8874e7f7e::t_5cd977990b4c44 1-59
+cases/第二轮/盲测/case55-Shadbala.txt
+  s_fd7ee8874e7f7e::t_7b4291174adfe0 1-10
+cases/第二轮/盲测/case55-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_cf431a3c2502d3 1-14
+cases/第二轮/盲测/case55.txt
+  s_fd7ee8874e7f7e::t_49b5fd3cd0149f 1-995
+cases/第二轮/盲测/case56-D150.txt
+  s_fd7ee8874e7f7e::t_44613557b7cb15 1-59
+cases/第二轮/盲测/case56-Shadbala.txt
+  s_fd7ee8874e7f7e::t_42182f1573d87c 1-10
+cases/第二轮/盲测/case56-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_272b7cca0d5093 1-14
+cases/第二轮/盲测/case56.txt
+  s_fd7ee8874e7f7e::t_5ea7c1c13313f6 1-995
+cases/第二轮/盲测/case57-D150.txt
+  s_fd7ee8874e7f7e::t_fd549a8615a69c 1-59
+cases/第二轮/盲测/case57-Shadbala.txt
+  s_fd7ee8874e7f7e::t_3ebf3fbca5d0ff 1-10
+cases/第二轮/盲测/case57-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_4627da998cf86f 1-14
+cases/第二轮/盲测/case57.txt
+  s_fd7ee8874e7f7e::t_a1ac1037112f29 1-995
+cases/第二轮/盲测/case58-D150.txt
+  s_fd7ee8874e7f7e::t_583b08b73e90a6 1-59
+cases/第二轮/盲测/case58-Shadbala.txt
+  s_fd7ee8874e7f7e::t_c6d1a45a2d519b 1-10
+cases/第二轮/盲测/case58-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_a08a6f4925ba59 1-14
+cases/第二轮/盲测/case58.txt
+  s_fd7ee8874e7f7e::t_b07c5a9af20211 1-995
+cases/第二轮/盲测/case59-Shadbala.txt
+  s_fd7ee8874e7f7e::t_add48878c61ff0 1-10
+cases/第二轮/盲测/case59-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_a5b125403601f8 1-14
+cases/第二轮/盲测/case59.txt
+  s_fd7ee8874e7f7e::t_8da143fec0ab31 1-995
+cases/第二轮/盲测/case60-D150.txt
+  s_fd7ee8874e7f7e::t_b1f624dab7b4cb 1-59
+cases/第二轮/盲测/case60-Shadbala.txt
+  s_fd7ee8874e7f7e::t_24897188a8daff 1-10
+cases/第二轮/盲测/case60-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_f67e7fa44562b0 1-14
+cases/第二轮/盲测/case60.txt
+  s_fd7ee8874e7f7e::t_501c0d8074b731 1-995
+cases/第二轮/盲测/case61-D150.txt
+  s_fd7ee8874e7f7e::t_64966d911cc96d 1-59
+cases/第二轮/盲测/case61-Shadbala.txt
+  s_fd7ee8874e7f7e::t_bd8b089e36b8f6 1-10
+cases/第二轮/盲测/case61-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_0ed90821826b55 1-14
+cases/第二轮/盲测/case61.txt
+  s_fd7ee8874e7f7e::t_ba68d23781d2a0 1-995
+cases/第二轮/盲测/case62-D150.txt
+  s_fd7ee8874e7f7e::t_18dde55c8a11f6 1-59
+cases/第二轮/盲测/case62-Shadbala.txt
+  s_fd7ee8874e7f7e::t_0ca492bf25bbad 1-10
+cases/第二轮/盲测/case62-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_874734c3ceb98a 1-14
+cases/第二轮/盲测/case62.txt
+  s_fd7ee8874e7f7e::t_14881d692949f4 1-995
+cases/第二轮/盲测/case63-D150.txt
+  s_fd7ee8874e7f7e::t_cc1095f98c3533 1-59
+cases/第二轮/盲测/case63-Shadbala.txt
+  s_fd7ee8874e7f7e::t_17c3c427bb0bf2 1-10
+cases/第二轮/盲测/case63-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_902792d523079a 1-14
+cases/第二轮/盲测/case63.txt
+  s_fd7ee8874e7f7e::t_3e6af9f17e2f24 1-995
+cases/第二轮/盲测/case64-D150.txt
+  s_fd7ee8874e7f7e::t_cf940ed596dc64 1-59
+cases/第二轮/盲测/case64-Shadbala.txt
+  s_fd7ee8874e7f7e::t_9f751ce138c06e 1-10
+cases/第二轮/盲测/case64-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_050c06409d3eeb 1-14
+cases/第二轮/盲测/case64.txt
+  s_fd7ee8874e7f7e::t_524ad81f73fda5 1-995
+cases/第二轮/盲测/case65-D150.txt
+  s_fd7ee8874e7f7e::t_06df8ba48f08ba 1-59
+cases/第二轮/盲测/case65-Shadbala.txt
+  s_fd7ee8874e7f7e::t_4155cd5feea376 1-10
+cases/第二轮/盲测/case65-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_7cc1feeec6bcb4 1-14
+cases/第二轮/盲测/case65.txt
+  s_fd7ee8874e7f7e::t_da45ef8cc77998 1-995
+cases/第二轮/盲测/case66-D150.txt
+  s_fd7ee8874e7f7e::t_86678539ae7023 1-59
+cases/第二轮/盲测/case66-Shadbala.txt
+  s_fd7ee8874e7f7e::t_a5831d00f5afe3 1-10
+cases/第二轮/盲测/case66-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_70d46e54a0d3e5 1-14
+cases/第二轮/盲测/case66.txt
+  s_fd7ee8874e7f7e::t_c008319e435c8a 1-995
+cases/第二轮/盲测/case67-D150.txt
+  s_fd7ee8874e7f7e::t_a1298f2cbd82e6 1-59
+cases/第二轮/盲测/case67-Shadbala.txt
+  s_fd7ee8874e7f7e::t_6a129869de0f8e 1-10
+cases/第二轮/盲测/case67-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_875e833251aa17 1-14
+cases/第二轮/盲测/case67.txt
+  s_fd7ee8874e7f7e::t_882a85dfffe4af 1-995
+cases/第二轮/盲测/case68-D150.txt
+  s_fd7ee8874e7f7e::t_fb13fa3cb94f07 1-59
+cases/第二轮/盲测/case68-Shadbala.txt
+  s_fd7ee8874e7f7e::t_489f15f0df2b41 1-10
+cases/第二轮/盲测/case68-Vimsottari.txt
+  s_fd7ee8874e7f7e::t_a6543a7dd006b9 1-14
+cases/第二轮/盲测/case68.txt
+  s_fd7ee8874e7f7e::t_e92a918e0795e1 1-995
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "480df948f244e6c915ccff9971e0ddce9cd466ec",
+  "prompts": {},
+  "sessions": {
+    "s_5dc5ed91d06283": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf71-8c88-72b1-92d1-db403bc5d0aa",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zhaowentao <zhaowentao@cmhi.chinamobile.com>"
+    },
+    "s_78854bb0087656": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b27c-65e9-7103-8c64-1bbd8f97976c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zhaowentao <zhaowentao@cmhi.chinamobile.com>"
+    },
+    "s_80ea580e84df45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba5e-1ace-7fa1-98f7-1ad8b55367d6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zhaowentao <zhaowentao@cmhi.chinamobile.com>"
+    },
+    "s_fd7ee8874e7f7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac08-d50e-7fc1-aa86-bf5648bf3a58",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zhaowentao <zhaowentao@cmhi.chinamobile.com>"
+    }
+  }
+}
