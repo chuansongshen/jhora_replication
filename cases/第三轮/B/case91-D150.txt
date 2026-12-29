@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  113      38    Visirna
+Sun                    40       111   Swaahaa
+Moon                   92       17    Paraa
+Mars                   30       121   Haarini
+Mercury                92       92    Mangala
+Jupiter                2        77    Suseetalaa
+Venus                  142      67    Gaalavee
+Saturn                 27       27    Daamini
+Rahu                   70       81    Sobhana
+Ketu                   70       81    Sobhana
+Bhava Lagna            106      31    Kaantaa
+Hora Lagna             20       131   Sivaasivakari
+Ghati Lagna            65       140   Kokilamsa
+Vighati Lagna          135      60    Durbhaga
+Pranapada Lagna        135      16    Prabhaa
+Sree Lagna             39       112   Swadhaa
+Indu Lagna             92       59    Manaadha (Maanaghna)
+Bhrigu Bindu           6        81    Sobhana
+Kunda                  50       50    Kundini
+Dhooma                 110      35    Durdharaa
+Vyatipata              41       41    Bheema
+Parivesha              41       41    Bheema
+Indra Chapa            110      35    Durdharaa
+Upaketu                40       40    Anilaa
+Kaala                  137      137   Smaraa
+Mrityu                 54       129   Soolini
+Artha Prahara          11       11    Maadhavi
+Yama Ghantaka          121      121   Haarini
+Maandi                 55       130   Roudri
+Gulika                 147      4     Kaalakoota
+Prana Sphuta           104      104   Saamadaa
+Deha Sphuta            131      20    Jagati
+Mrityu Sphuta          9        9     Maayaa
+Sookshma TriSphuta     93       18    Payaswini
+Tithi Sphuta           52       99    Nisaachari
+Yoga Sphuta (Sun-Moon) 134      134   Mukunda
+Rahu Tithi Sphuta      30       30    Kamala
+Kshetra Sphuta         126      51    Kaanthaa
+Beeja Sphuta           36       36    Durbhagaa
+TriSphuta              51       100   Nivriti
+ChatusSphuta           92       17    Paraa
+PanchaSphuta           10       141   Kaamini
+Yoga Sphuta            1        1     Vasudha
+Avayoga Sphuta         33       118   Madhuraa
+Varnada Lagna          113      38    Visirna
+V2                     113      38    Visirna
+V3                     113      38    Visirna
+V4                     113      38    Visirna
+V5                     113      113   Vahni
+V6                     113      113   Vahni
+V7                     113      38    Visirna
+V8                     113      38    Visirna
+V9                     113      38    Visirna
+V10                    113      113   Vahni
+V11                    113      113   Vahni
+V12                    113      38    Visirna
+

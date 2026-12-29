@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  117      42    Sukhaprada
+Sun                    33       118   Madhuraa
+Moon                   54       129   Soolini
+Mars                   127      24    Mudgala
+Mercury                10       141   Kaamini
+Jupiter (R)            72       147   Sragvi
+Venus                  136      15    Kutila
+Saturn (R)             15       136   Kadali
+Rahu                   90       61    Chitra
+Ketu                   90       61    Chitra
+Bhava Lagna            1        1     Vasudha
+Hora Lagna             121      30    Kamala
+Ghati Lagna            25       126   Kachchapaa
+Vighati Lagna          4        147   Sragvi
+Pranapada Lagna        4        4     Kaalakoota
+Sree Lagna             98       98    Navaneetaa
+Indu Lagna             54       97    Pasyathaa
+Bhrigu Bindu           72       72    Kaali
+Kunda                  142      67    Gaalavee
+Dhooma                 99       24    Mudgala
+Vyatipata              52       52    Vishaakhya (Visha)
+Parivesha              52       52    Vishaakhya (Visha)
+Indra Chapa            99       24    Mudgala
+Upaketu                33       33    Karikara
+Kaala                  124      49    Gahwaraa
+Mrityu                 85       66    Naalaa
+Artha Prahara          40       115   Yakshi
+Yama Ghantaka          148      73    Kaalikaa
+Maandi                 54       97    Pasyathaa
+Gulika                 1        150   Parameswari
+Prana Sphuta           136      61    Chitra
+Deha Sphuta            142      9     Maayaa
+Mrityu Sphuta          51       126   Kachchapaa
+Sookshma TriSphuta     24       127   Ambujaa
+Tithi Sphuta           21       130   Roudri
+Yoga Sphuta (Sun-Moon) 90       90    Somavalli
+Rahu Tithi Sphuta      55       55    Seetala
+Kshetra Sphuta         104      104   Saamadaa
+Beeja Sphuta           92       17    Paraa
+TriSphuta              24       24    Mudgala
+ChatusSphuta           58       93    Mudrikaa
+PanchaSphuta           147      72    Kaali
+Yoga Sphuta            104      104   Saamadaa
+Avayoga Sphuta         138      138   Basita
+Varnada Lagna          117      117   Saarini
+V2                     117      117   Saarini
+V3                     117      34    Kshamaa
+V4                     117      34    Kshamaa
+V5                     117      42    Sukhaprada
+V6                     117      42    Sukhaprada
+V7                     117      117   Saarini
+V8                     117      117   Saarini
+V9                     117      34    Kshamaa
+V10                    117      34    Kshamaa
+V11                    117      42    Sukhaprada
+V12                    117      42    Sukhaprada
+

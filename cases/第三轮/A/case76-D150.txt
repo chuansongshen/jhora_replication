@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  90       61    Chitra
+Sun                    142      9     Maayaa
+Moon                   84       84    Balaa
+Mars                   78       78    Sukhadaa
+Mercury                27       124   Dhanakari
+Jupiter                20       131   Sivaasivakari
+Venus                  64       64    Bhoopa
+Saturn                 114      37    Viswa
+Rahu                   39       39    Vihwala
+Ketu                   39       39    Vihwala
+Bhava Lagna            24       99    Nisaachari
+Hora Lagna             59       134   Mukunda
+Ghati Lagna            15       15    Kutila
+Vighati Lagna          90       90    Somavalli
+Pranapada Lagna        92       17    Paraa
+Sree Lagna             95       56    Nimnaa
+Indu Lagna             84       9     Maayaa
+Bhrigu Bindu           61       61    Chitra
+Kunda                  96       21    Jarjhari
+Dhooma                 59       59    Manaadha (Maanaghna)
+Vyatipata              92       17    Paraa
+Parivesha              92       17    Paraa
+Indra Chapa            59       59    Manaadha (Maanaghna)
+Upaketu                142      142   Kalasodbhava
+Kaala                  51       126   Kachchapaa
+Mrityu                 128      128   Isaani
+Artha Prahara          89       62    Vichitra
+Yama Ghantaka          50       125   Dhanadaa
+Maandi                 120      120   Harini
+Gulika                 64       64    Bhoopa
+Prana Sphuta           55       130   Roudri
+Deha Sphuta            134      17    Paraa
+Mrityu Sphuta          142      9     Maayaa
+Sookshma TriSphuta     30       30    Kamala
+Tithi Sphuta           92       59    Manaadha (Maanaghna)
+Yoga Sphuta (Sun-Moon) 76       1     Vasudha
+Rahu Tithi Sphuta      47       104   Saamadaa
+Kshetra Sphuta         32       107   Kumaari
+Beeja Sphuta           77       77    Suseetalaa
+TriSphuta              87       12    Manjuswana
+ChatusSphuta           79       72    Kaali
+PanchaSphuta           119      32    Kaalaa
+Yoga Sphuta            93       18    Payaswini
+Avayoga Sphuta         127      52    Vishaakhya (Visha)
+Varnada Lagna          9        142   Kalasodbhava
+V2                     6        81    Sobhana
+V3                     9        142   Kalasodbhava
+V4                     2        2     Vaishnavi
+V5                     1        1     Vasudha
+V6                     2        2     Vaishnavi
+V7                     9        142   Kalasodbhava
+V8                     6        81    Sobhana
+V9                     9        142   Kalasodbhava
+V10                    2        2     Vaishnavi
+V11                    1        1     Vasudha
+V12                    2        2     Vaishnavi
+

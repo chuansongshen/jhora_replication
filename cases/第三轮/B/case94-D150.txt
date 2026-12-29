@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  37       112   Swadhaa
+Sun                    37       112   Swadhaa
+Moon                   120      120   Harini
+Mars                   119      119   Maitri
+Mercury                143      68    Nirmalaa
+Jupiter                123      48    Kaamadrikkara Veerini
+Venus                  104      104   Saamadaa
+Saturn                 82       82    Sivadaa
+Rahu                   76       76    Mahaamaayaa
+Ketu                   76       76    Mahaamaayaa
+Bhava Lagna            37       112   Swadhaa
+Hora Lagna             37       112   Swadhaa
+Ghati Lagna            36       111   Swaahaa
+Vighati Lagna          34       109   Kunjarakriti
+Pranapada Lagna        34       34    Kshamaa
+Sree Lagna             124      49    Gahwaraa
+Indu Lagna             120      120   Harini
+Bhrigu Bindu           99       99    Nisaachari
+Kunda                  1        76    Mahaamaayaa
+Dhooma                 104      104   Saamadaa
+Vyatipata              47       122   Marutaa
+Parivesha              47       122   Marutaa
+Indra Chapa            104      104   Saamadaa
+Upaketu                37       114   Peetha
+Kaala                  142      9     Maayaa
+Mrityu                 136      136   Kadali
+Artha Prahara          115      36    Durbhagaa
+Yama Ghantaka          71       146   Sataavari
+Maandi                 110      110   Indra
+Gulika                 61       61    Chitra
+Prana Sphuta           98       23    Musala
+Deha Sphuta            121      121   Haarini
+Mrityu Sphuta          21       96    Apavargaa
+Sookshma TriSphuta     91       16    Prabhaa
+Tithi Sphuta           82       69    Nadee
+Yoga Sphuta (Sun-Moon) 8        8     Suraa
+Rahu Tithi Sphuta      39       112   Swadhaa
+Kshetra Sphuta         60       91    Somalataa
+Beeja Sphuta           115      40    Anilaa
+TriSphuta              70       70    Sudhaa
+ChatusSphuta           107      32    Kaalaa
+PanchaSphuta           33       33    Karikara
+Yoga Sphuta            24       24    Mudgala
+Avayoga Sphuta         58       58    Priyavivardhini
+Varnada Lagna          37       114   Peetha
+V2                     37       114   Peetha
+V3                     37       112   Swadhaa
+V4                     37       112   Swadhaa
+V5                     37       37    Viswa
+V6                     37       37    Viswa
+V7                     37       114   Peetha
+V8                     37       114   Peetha
+V9                     37       112   Swadhaa
+V10                    37       112   Swadhaa
+V11                    37       37    Viswa
+V12                    37       37    Viswa
+

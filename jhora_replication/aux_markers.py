@@ -20,6 +20,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Mapping, MutableMapping, Optional, Sequence
 
+from .planet_states import dignity
+
 logger = logging.getLogger(__name__)
 
 _MARKER_ORDER = (
@@ -247,16 +249,11 @@ def _select_node_colord_lord(
             traditional if traditional_aspects > node_aspects else node
         )
 
-    # 共主比较的这一步只判断擢升。入庙的枚举值更大，不能据此判强。
-    traditional_exalted = (
-        const.house_strengths_of_planets[traditional][traditional_house]
-        == const._EXALTED_UCCHAM
-    )
-    node_exalted = (
-        const.house_strengths_of_planets[node][node_house] == const._EXALTED_UCCHAM
-    )
-    if traditional_exalted != node_exalted:
-        return int(traditional if traditional_exalted else node)
+    # 先比较擢升与落陷，再按星座类型和推进度破平。入庙的枚举值不参与比较。
+    primary_rank = dignity(traditional, traditional_house, const)
+    node_rank = dignity(node, node_house, const)
+    if primary_rank != node_rank:
+        return int(traditional if primary_rank > node_rank else node)
 
     def modality_rank(house: int) -> int:
         if house in const.dual_signs:

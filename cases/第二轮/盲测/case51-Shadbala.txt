@@ -1,0 +1,10 @@
+Planet  Shadbala Rupas Sthana Bala Kala Bala DigBala Cheshta Bala DrigBala Naisargika Bala
+
+Sun     6.20           142.98      151.21    16.65   3.98         1.14     60.00
+Moon    8.30           121.90      278.63    45.52   2.16         0.33     51.43
+Mars    5.66           175.71      102.40    17.88   25.13        1.60     17.14
+Mercury 7.75           174.48      237.17    20.40   7.31         0.00     25.70
+Jupiter 5.40           172.14      82.43     26.38   8.03         0.67     34.28
+Venus   7.25           291.06      40.70     34.60   27.51        -1.81    42.85
+Saturn  7.23           218.91      161.15    42.47   2.45         0.00     8.57
+

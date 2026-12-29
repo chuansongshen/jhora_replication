@@ -236,10 +236,22 @@ def load_config(
         parser = configparser.ConfigParser(strict=False)
         parser.optionxform = str  # 保持键名大小写
         try:
-            read_files = parser.read(config_path, encoding=encoding)
-            if not read_files:
-                _logger.error("未读取到配置文件: %s", config_path)
-                raise ConfigLoadError(f"Failed to read configuration file: {config_path}")
+            text = config_path.read_text(encoding=encoding)
+            parser.read_string(text, source=str(config_path))
+            # 原版按大运系统重复写入 YearDefinition，ConfigParser 只保留末行。
+            # 当前各系统共用回归时钟，避免把混合年制静默解释为最后一种。
+            years = set()
+            calculation = False
+            for line in text.splitlines():
+                if line.lstrip().startswith("["):
+                    calculation = line.strip().startswith("[CalculationPreferences]")
+                if not calculation:
+                    continue
+                key, _, value = line.partition("=")
+                if key.strip() == "YearDefinition":
+                    years.add(value.split()[-1] if value.strip() else "")
+            if len(years) > 1:
+                raise ConfigLoadError("尚不支持同一 INI 混用多种 YearDefinition")
             _logger.debug("成功读取配置文件 %s", config_path)
         except UnicodeDecodeError as exc:
             _logger.exception("读取配置文件时出现编码错误: %s", exc)

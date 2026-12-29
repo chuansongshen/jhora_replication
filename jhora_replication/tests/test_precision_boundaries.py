@@ -8,10 +8,11 @@ import pytest
 import swisseph as swe
 from jhora.horoscope.chart import charts
 
-from jhora_replication.config import load_config
+from jhora_replication.config import ConfigLoadError, load_config
 from jhora_replication.dasa_ext import SIGN_ABBR, local_timestamp
 from jhora_replication.engine import _jhora8_solar_period, generate_chart
 from jhora_replication.ephemeris import jhora8_delta_t_override
+from jhora_replication.planet_states import chara_karakas
 from jhora_replication.postprocess import apply_postprocess
 from jhora_replication.tests import test_formal_acceptance as formal
 from jhora_replication.tests.test_jhora_samples import CONFIG_PATH, MAIN_BODIES
@@ -219,12 +220,47 @@ def test_nonuniform_nadyamsa_edges_and_index_wrap():
         "first": 0.21, "second": 0.5, "before": 75 - 1e-7, "after": 75,
         "last": 360 - 1e-7, "wrap": 360,
     })
-    assert results["first"] == {"division": 1, "index": 1}
-    assert results["second"] == {"division": 2, "index": 2}
-    assert results["before"] == {"division": 75, "index": 150}
-    assert results["after"] == {"division": 76, "index": 1}
-    assert results["last"] == {"division": 150, "index": 75}
+    assert results["first"] == {"division": 1, "index": 1, "name": "Vasudha"}
+    assert results["second"] == {"division": 2, "index": 2, "name": "Vaishnavi"}
+    assert results["before"] == {"division": 75, "index": 150, "name": "Parameswari"}
+    assert results["after"] == {"division": 76, "index": 1, "name": "Vasudha"}
+    assert results["last"] == {"division": 150, "index": 75, "name": "Trailokya Mohanakari"}
     assert results["wrap"] == results["first"]
+
+
+def test_recommended_nadyamsa_last_half_degree_and_varnadas():
+    edges = {"before": 29.5 - 1e-7, "edge": 29.5, "after": 30 - 1e-7, "next": 30}
+    traditional = nadyamsa(edges)
+    recommended = nadyamsa(edges, recommended=True)
+    assert [v["division"] for v in traditional.values()] == [149, 150, 150, 1]
+    assert [v["division"] for v in recommended.values()] == [149, 1, 1, 1]
+    points = nadyamsa({
+        "Lagna": 0.5, "Hora Lagna": 15, "Varnada Lagna": 30.5, "V2": 60.5,
+    }, recommended=True)
+    assert points["Varnada Lagna"]["division"] == points["V2"]["division"] == 2
+    assert points["Varnada Lagna"]["index"] == 149
+    assert points["V2"]["index"] == 77
+
+
+def test_kunda_uses_full_lagna_and_manual_ayanamsa_bypasses_calibration(birth_data):
+    chart = generate_chart(birth_data, config_path=CONFIG_PATH)["vedic"]
+    ayanamsa = chart["calculation_config"]["ayanamsa_degrees"]
+    manual = generate_chart(dict(birth_data, ayanamsa=ayanamsa), config_path=CONFIG_PATH)["vedic"]
+    auto, explicit = (v["planet_longitudes"] for v in (chart, manual))
+    for points in (auto, explicit):
+        assert points["Kunda"] == (points["Lagna"] * 81) % 360
+    assert (explicit["Lagna"] - auto["Lagna"]) * 3600 == pytest.approx(1e-6, abs=2e-10)
+
+
+def test_only_vacant_mixed_mk_uses_moon_mars_strength():
+    points = {
+        "Lagna": 10, "Sun": 29, "Moon": 56, "Mars": 83, "Mercury": 109.8,
+        "Jupiter": 139.3, "Venus": 165, "Saturn": 192, "Rahu": 234, "Ketu": 54,
+    }
+    for moon, mars, expected in ((400, 300, "Moon"), (300, 400, "Mars")):
+        strength = [350, moon, mars, 350, 350, 350, 350]
+        assert chara_karakas(points, shadbala=strength)["MK"] == expected
+        assert chara_karakas(points, eight_planets=True, shadbala=strength)["MK"] == "Mercury"
 
 
 def test_period_boundary_is_first_whole_second_after_transition():
@@ -258,3 +294,28 @@ def test_traditional_profile_is_explicit_and_does_not_leak(birth_data):
     assert traditional["vargas"]["Lagna"]["D3"]["method"] == 1
     with pytest.raises(ValueError, match="jhora_profile"):
         generate_chart(dict(birth_data, jhora_profile="unknown"))
+
+
+def test_one_division_does_not_switch_other_preferences(tmp_path, birth_data):
+    path = tmp_path / "single-division.ini"
+    source = formal.supplement.ROUND2 / "定向/jhora.ini"
+    text = source.read_text(encoding="utf-8")
+    path.write_text(text.replace("D3Preference=0", "D3Preference=4"), encoding="utf-8")
+    chart = generate_chart(birth_data, path)
+    lagna = chart["vargas"]["Lagna"]
+    assert lagna["D3"]["method"] == 5
+    assert all(lagna[k]["method"] == 1 for k in ("D7", "D10", "D16", "D24", "D60"))
+    assert chart["vedic"]["calculation_config"]["jhora_year_definition"] == 3
+    path.write_text(text.replace("YearDefinition=0 3", "YearDefinition=0 7"), encoding="utf-8")
+    with pytest.raises(ConfigLoadError, match="YearDefinition"):
+        load_config(path)
+
+
+def test_unsupported_karaka_setting_does_not_assume_recommended_mode(tmp_path, birth_data):
+    path = tmp_path / "unknown-karaka.ini"
+    text = CONFIG_PATH.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("CharaKarakaDefinition=3", "CharaKarakaDefinition=99"), encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="CharaKarakaDefinition=99"):
+        generate_chart(birth_data, path)

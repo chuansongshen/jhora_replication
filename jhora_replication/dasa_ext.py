@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import math
+from bisect import bisect_right
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
@@ -242,10 +243,10 @@ def _rebuild_niryana_shoola(
         house_mod=house_mod, utils_mod=utils_mod,
     )
     dasha_direction = 1 if dasha_seed in const_mod.odd_signs else -1
-    if int(p_to_h[const_mod.SATURN_ID]) == dasha_seed:
-        dasha_direction = 1
     if int(p_to_h[const_mod.KETU_ID]) == dasha_seed:
         dasha_direction *= -1
+    elif int(p_to_h[const_mod.SATURN_ID]) == dasha_seed:
+        dasha_direction = 1
 
     groups = _group_by_maha(rows)
     major_progression = [
@@ -278,10 +279,10 @@ def _rebuild_niryana_shoola(
         )
         seed = int(p_to_h[owner])
         direction = 1 if seed in const_mod.odd_signs else -1
-        if int(p_to_h[const_mod.SATURN_ID]) == stronger:
-            direction = 1
         if int(p_to_h[const_mod.KETU_ID]) == stronger:
             direction *= -1
+        elif int(p_to_h[const_mod.SATURN_ID]) == stronger:
+            direction = 1
 
         if parent in const_mod.fixed_signs:
             duration = 8.0
@@ -304,80 +305,6 @@ def _rebuild_niryana_shoola(
     return rows
 
 
-def _scorpio_dasha_owner(
-    planet_positions: Sequence[Any],
-    *,
-    const_mod: Any,
-    house_mod: Any,
-    utils_mod: Any,
-) -> int:
-    """按 JHora 的 Dasha 强弱规则选择天蝎宫主（Mars/Ketu）。"""
-    mars = int(const_mod.MARS_ID)
-    ketu = int(const_mod.KETU_ID)
-    scorpio = int(const_mod.SCORPIO)
-    p_to_h = utils_mod.get_planet_house_dictionary_from_planet_positions(
-        planet_positions
-    )
-    house_to_planets = utils_mod.get_house_planet_list_from_planet_positions(
-        planet_positions
-    )
-    mars_house = int(p_to_h[mars])
-    ketu_house = int(p_to_h[ketu])
-
-    # Jaimini 共主基础例外：传统宫主自居而节点不自居时取节点，
-    # 节点自居而传统宫主不自居时取传统宫主。
-    if mars_house == scorpio and ketu_house != scorpio:
-        return ketu
-    if ketu_house == scorpio and mars_house != scorpio:
-        return mars
-
-    def companion_count(planet: int, sign: int) -> int:
-        return sum(
-            int(p_to_h[p]) == sign
-            for p in const_mod.SUN_TO_KETU
-            if int(p) != planet
-        )
-
-    mars_companions = companion_count(mars, mars_house)
-    ketu_companions = companion_count(ketu, ketu_house)
-    if mars_companions != ketu_companions:
-        return mars if mars_companions > ketu_companions else ketu
-
-    def aspect_score(sign: int) -> int:
-        dispositor = int(const_mod.house_owners[sign])
-        relevant = (int(const_mod.MERCURY_ID), int(const_mod.JUPITER_ID), dispositor)
-        aspects = house_mod.aspected_planets_of_the_raasi(house_to_planets, sign)
-        return sum(int(p_to_h[p]) == sign for p in relevant) + sum(
-            p in aspects for p in relevant
-        )
-
-    mars_score = aspect_score(mars_house)
-    ketu_score = aspect_score(ketu_house)
-    if mars_score != ketu_score:
-        return mars if mars_score > ketu_score else ketu
-
-    mars_dignity = int(const_mod.house_strengths_of_planets[mars][mars_house])
-    ketu_dignity = int(const_mod.house_strengths_of_planets[ketu][ketu_house])
-    if mars_dignity != ketu_dignity:
-        return mars if mars_dignity > ketu_dignity else ketu
-
-    def modality_rank(sign: int) -> int:
-        if sign in const_mod.dual_signs:
-            return 3
-        if sign in const_mod.fixed_signs:
-            return 2
-        return 1
-
-    mars_rank = modality_rank(mars_house)
-    ketu_rank = modality_rank(ketu_house)
-    if mars_rank != ketu_rank:
-        return mars if mars_rank > ketu_rank else ketu
-
-    mars_degree = float(planet_positions[mars + 1][1][1])
-    ketu_degree = float(planet_positions[ketu + 1][1][1])
-    return mars if mars_degree > ketu_degree else ketu
-
-
 def _jhora_dasha_owner(
     sign: int,
     planet_positions: Sequence[Any],
@@ -386,29 +313,78 @@ def _jhora_dasha_owner(
     house_mod: Any,
     utils_mod: Any,
 ) -> int:
-    if sign == int(const_mod.SCORPIO):
-        return _scorpio_dasha_owner(
-            planet_positions,
-            const_mod=const_mod,
-            house_mod=house_mod,
-            utils_mod=utils_mod,
+    """天蝎与水瓶的共主按同一组规则比较。大运平局时优先取较长的年数。"""
+    primary = int(const_mod.house_owners[sign])
+    if sign == const_mod.SCORPIO:
+        node = int(const_mod.KETU_ID)
+    elif sign == const_mod.AQUARIUS:
+        node = int(const_mod.RAHU_ID)
+    else:
+        return primary
+
+    positions = utils_mod.get_planet_house_dictionary_from_planet_positions(planet_positions)
+    if positions[primary] != positions[node]:
+        if positions[primary] == sign:
+            return node
+        if positions[node] == sign:
+            return primary
+    elif sign == const_mod.AQUARIUS:
+        # 土星、Rahu 同宫时，只有 Rahu 在擢升宫才取 Rahu。
+        return node if dignity(node, positions[node], const_mod) == 1 else primary
+
+    houses = utils_mod.get_house_planet_list_from_planet_positions(planet_positions)
+
+    def rank(planet: int) -> tuple:
+        place = positions[planet]
+        # 同宫只数九曜，不把上升点当作伴星。
+        occupants = [p for p in const_mod.SUN_TO_KETU if positions[p] == place]
+        aspects = house_mod.aspected_planets_of_the_raasi(houses, place)
+        relevant = (const_mod.MERCURY_ID, const_mod.JUPITER_ID, const_mod.house_owners[place])
+        support = sum(p in occupants or p in aspects for p in relevant)
+        modality = 2 if place in const_mod.dual_signs else int(place in const_mod.fixed_signs)
+        years = _narayana_duration_for_owner(
+            sign, planet, planet_positions, const_mod=const_mod, utils_mod=utils_mod,
         )
-    if sign == int(const_mod.AQUARIUS):
-        if (
-            planet_positions[const_mod.SATURN_ID + 1][1][0]
-            == planet_positions[const_mod.RAHU_ID + 1][1][0]
-        ):
-            return int(const_mod.SATURN_ID)
-        # 水瓶由 Saturn/Rahu 共同守护；Dasha 必须按盘面强弱选择。
-        # 固定使用 Saturn 会在其自居水瓶时违反共同守护星例外。
-        return int(
-            house_mod.house_owner_from_planet_positions(
-                planet_positions,
-                sign,
-                check_during_dhasa=True,
-            )
+        return (
+            len(occupants), support, dignity(planet, place, const_mod) == 1,
+            modality, years, const_mod.house_strengths_of_planets[planet][place],
+            planet_positions[planet + 1][1][1],
         )
-    return int(const_mod.house_owners[sign])
+
+    return max((primary, node), key=rank)
+
+
+def _dasha_sign_strength(
+    sign: int,
+    owner: int,
+    positions: Sequence[Any],
+    houses: Sequence[str],
+    *,
+    const_mod: Any,
+    house_mod: Any,
+    moola: bool = False,
+) -> tuple:
+    """比较对宫和四宫时都只数九曜，两位共主对同一宫的支持只计一次。"""
+    occupants = [p for p, (place, _) in positions[1:] if place == sign]
+    lords = {const_mod.house_owners[sign]}
+    if sign == const_mod.SCORPIO:
+        lords.add(const_mod.KETU_ID)
+    elif sign == const_mod.AQUARIUS:
+        lords.add(const_mod.RAHU_ID)
+    supported = set(occupants).union(house_mod.aspected_planets_of_the_raasi(houses, sign))
+    support = sum(
+        p in supported for p in (const_mod.MERCURY_ID, const_mod.JUPITER_ID)
+    ) + bool(lords & supported)
+    dignities = [dignity(p, sign, const_mod) for p in occupants]
+    owner_sign, degree = positions[owner + 1][1]
+    if owner in (const_mod.RAHU_ID, const_mod.KETU_ID):
+        degree = 30.0 - degree
+    # Moola 在比较支持数之前先判断落陷与擢升。
+    dignity_rank = (-1 not in dignities, 1 in dignities) if moola else ()
+    return (
+        len(occupants), *dignity_rank, support, 1 in dignities, -1 not in dignities,
+        owner_sign % 2 != sign % 2, degree,
+    )
 
 
 def _jhora_stronger_opposite_sign(
@@ -419,50 +395,20 @@ def _jhora_stronger_opposite_sign(
     house_mod: Any,
     utils_mod: Any,
 ) -> int:
-    """比较对宫。天蝎和水瓶的相位计两位宫主，奇偶及推进度用较强宫主。"""
     opposite = (parent + 6) % 12
-    co_lords = {
-        const_mod.SCORPIO: const_mod.KETU_ID,
-        const_mod.AQUARIUS: const_mod.RAHU_ID,
-    }
-    if parent in co_lords or opposite in co_lords:
-        p_to_h = utils_mod.get_planet_house_dictionary_from_planet_positions(
-            planet_positions
+    houses = utils_mod.get_house_planet_list_from_planet_positions(planet_positions)
+
+    def strength(sign: int) -> tuple:
+        owner = _jhora_dasha_owner(
+            sign, planet_positions, const_mod=const_mod, house_mod=house_mod, utils_mod=utils_mod,
         )
-        houses = utils_mod.get_house_planet_list_from_planet_positions(planet_positions)
+        return _dasha_sign_strength(
+            sign, owner, planet_positions, houses, const_mod=const_mod, house_mod=house_mod,
+        )
 
-        def strength(sign: int) -> tuple[int, int, bool, bool, float]:
-            occupants = [p for p in const_mod.SUN_TO_KETU if p_to_h[p] == sign]
-            relevant = [
-                const_mod.MERCURY_ID,
-                const_mod.JUPITER_ID,
-                const_mod.house_owners[sign],
-            ]
-            if sign in co_lords:
-                relevant.append(co_lords[sign])
-            aspects = house_mod.aspected_planets_of_the_raasi(houses, sign)
-            support = sum(p in occupants or p in aspects for p in relevant)
-            exalted = any(
-                const_mod.house_strengths_of_planets[p][sign]
-                == const_mod._EXALTED_UCCHAM
-                for p in occupants
-            )
-            owner = _jhora_dasha_owner(
-                sign,
-                planet_positions,
-                const_mod=const_mod,
-                house_mod=house_mod,
-                utils_mod=utils_mod,
-            )
-            different_parity = sign % 2 != p_to_h[owner] % 2
-            degree = float(planet_positions[owner + 1][1][1])
-            if owner in (const_mod.RAHU_ID, const_mod.KETU_ID):
-                degree = 30.0 - degree
-            return len(occupants), support, exalted, different_parity, degree
-
-        left, right = strength(parent), strength(opposite)
-        if left != right:
-            return parent if left > right else opposite
+    left, right = strength(parent), strength(opposite)
+    if left != right:
+        return parent if left > right else opposite
 
     return int(
         house_mod.stronger_rasi_from_planet_positions(
@@ -570,11 +516,24 @@ def local_timestamp(jd: float, swe_mod: Any, *, period_boundary: bool = False) -
 
 
 def lunar_periods(
-    moon: float, *, system: str, **clock: Any,
+    moon: float, *, system: str, jhora_year_definition: int | None = None, **clock: Any,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """直接使用未舍入月亮，避免换宿前一角秒内提前进入下一主期。"""
-    mansion = moon * 27 / 360
-    if system == "yogini":
+    mansion = (moon % 360) * 27 / 360
+    fraction = mansion % 1
+    if system == "ashtottari":
+        # 每个主期跨三或四宿。Rahu 从第 26 宿跨过白羊零点，至第 2 宿结束。
+        cycle = [7, 5, 0, 1, 2, 3, 6, 4]
+        weights = [6, 15, 8, 17, 19, 21, 10, 12]
+        # 直接比较黄经，避免换算成宿数时把交界点移到相邻区间。
+        starts = tuple(i * 360 / 27 for i in (-2, 2, 5, 9, 12, 16, 19, 22, 25, 29))
+        longitude = moon % 360
+        interval = bisect_right(starts, longitude) - 1
+        start, end = starts[interval:interval + 2]
+        first = interval % len(cycle)
+        fraction = (longitude - start) / (end - start)
+        repeats, divisor = 1, 1
+    elif system == "yogini":
         cycle = [1, 0, 4, 2, 3, 6, 5, 7]
         weights = [2, 1, 4, 5, 3, 7, 6, 8]
         first = (int(mansion) + 3) % len(cycle)
@@ -589,7 +548,7 @@ def lunar_periods(
     order = (cycle[first:] + cycle[:first]) * repeats
     children = [(order * 2)[i:i + len(cycle)] for i in range(len(order))]
     years = [w / divisor for w in weights]
-    offset = -(mansion % 1) * years[order[0]]
+    offset = -fraction * years[order[0]]
     rows = _weighted_periods(
         order, years, children, weights=weights, names=PLANET_ABBR, offset=offset, **clock,
     )
@@ -600,10 +559,19 @@ def lunar_periods(
                 clock["origin_jd"], years_from_birth,
                 timezone=clock["timezone"], swe_mod=clock["swe_mod"],
             )
-            return local_timestamp(jd, clock["swe_mod"], period_boundary=True)
+            if jhora_year_definition == 3 and years_from_birth != 0:
+                # JHora 8 恒星太阳年，回溯首期与向前推运的秒级偏差不同。
+                # 取首批未取整误差区间的负中点，见验收标准 §9.5。只校准主期显示。
+                seconds = 0.14 if years_from_birth < 0 else 0.68
+                jd += seconds / 86400
+            return local_timestamp(
+                jd, clock["swe_mod"], period_boundary=jhora_year_definition not in (3, 7),
+            )
 
         start = timestamp(offset)
-        for lord in order:
+        for i, lord in enumerate(order):
+            # 接近午夜时先确定主期交接秒，再取首个子期的当地日期。
+            rows[i * len(cycle)]["start"] = start[:10]
             offset += years[lord]
             end = timestamp(offset)
             maha.append({"maha": PLANET_ABBR[lord], "start": start, "end": end})
@@ -689,10 +657,7 @@ def _moola_periods(
         sign = signs[planet]
         # 先分角宫、续宫、果宫，再按星座和同宫行星的强弱排期。
         group = (direction * (sign - seed)) % 3
-        own = is_home(planet, sign, const_mod) or (
-            planet <= const_mod.SATURN_ID
-            and const_mod.moola_trikona_of_planets[planet] == sign
-        )
+        own = is_home(planet, sign, const_mod) or const_mod.moola_trikona_of_planets[planet] == sign
         return (
             -group, strength(sign, moola=True), dignity(planet, sign, const_mod),
             own, degrees[planet],
@@ -741,8 +706,11 @@ def _rasi_dasas(
     ]
 
     def direction(start: int, reference: int) -> int:
-        step = 1 if start in const_mod.odd_signs or reference == saturn else -1
-        return -step if reference == ketu else step
+        # 土星和 Ketu 同宫时，按起宫本来的方向逆转。
+        step = 1 if start in const_mod.odd_signs else -1
+        if reference == ketu:
+            return -step
+        return 1 if reference == saturn else step
 
     def children(order: Sequence[int], *, from_owner: bool) -> list[list[int]]:
         result = []
@@ -756,23 +724,9 @@ def _rasi_dasas(
     houses = utils_mod.get_house_planet_list_from_planet_positions(positions)
 
     def strength(sign: int, *, moola: bool = False) -> tuple:
-        occupants = [p for p, r in enumerate(signs) if r == sign]
-        aspected = house_mod.aspected_planets_of_the_raasi(houses, sign)
-        supported = set(occupants).union(aspected)
-        # 四宫相比时，共主提供的支持只计一次。
-        lords = {const_mod.house_owners[sign]}
-        if sign == const_mod.SCORPIO:
-            lords.add(const_mod.KETU_ID)
-        if sign == const_mod.AQUARIUS:
-            lords.add(const_mod.RAHU_ID)
-        support = sum(
-            p in supported for p in (const_mod.MERCURY_ID, const_mod.JUPITER_ID)
-        ) + bool(lords & supported)
-        dignities = [dignity(p, sign, const_mod) for p in occupants]
-        owner = owners[sign]
-        return (
-            len(occupants), moola and -1 not in dignities, support, 1 in dignities,
-            signs[owner] % 2 != sign % 2, degrees[owner],
+        return _dasha_sign_strength(
+            sign, owners[sign], positions, houses,
+            const_mod=const_mod, house_mod=house_mod, moola=moola,
         )
 
     seed = stronger[asc]
@@ -788,24 +742,20 @@ def _rasi_dasas(
         progression = const_mod.narayana_dhasa_ketu_exception_progression
     narayana = progression[seed]
 
-    def sudasa_seed(group: int) -> int:
-        candidates = range(group, 12, 3)
-        exalted = {
-            sign for p, sign in enumerate(signs[:7])
-            if sign in candidates and dignity(p, sign, const_mod) == 1
-        }
-        # 同组多宫有七曜擢升时，先比较宫主异奇偶。这一分支从原版
-        # 导出推断，目前只有一张参考盘能区分它与单纯比较宫内星数的结果。
-        if len(exalted) > 1:
-            return max(exalted, key=lambda i: (signs[owners[i]] % 2 != i % 2, strength(i)))
-        return max(candidates, key=strength)
-
     sree, longitude = sree_lagna
-    step = direction(sree, sree)
+    sudasa_step = direction(sree, sree)
+
     sudasa = []
+    previous = None
     for group in range(3):
-        start = sudasa_seed((sree + group) % 3)
-        sudasa.extend((start + step * 3 * i) % 12 for i in range(4))
+        candidates = range((sree + group) % 3, 12, 3)
+        # 原版跨双鱼、白羊的组间起宫例外，由三轮导出推断。
+        # 白羊有多星时不作下一组起宫，仍保留在该组四个主期中。
+        if previous == const_mod.PISCES and signs.count(const_mod.ARIES) >= 2:
+            candidates = candidates[1:]
+        start = max(candidates, key=strength)
+        previous = start
+        sudasa.extend((start + sudasa_step * 3 * i) % 12 for i in range(4))
 
     return {
         "lagna_kendradi": _weighted_periods(
@@ -835,23 +785,16 @@ def _align_shoola(
     const_mod: Any,
     house_mod: Any,
     utils_mod: Any,
-    traditional: bool = False,
 ) -> List[Dict[str, Any]]:
-    """按 JHora 的本宫与七宫强弱规则设置 Shoola 子期起点。"""
-    if traditional:
-        seed = _jhora_stronger_opposite_sign(
-            int(planet_positions[0][1][0]), planet_positions,
-            const_mod=const_mod, house_mod=house_mod, utils_mod=utils_mod,
-        )
+    """两组设置的 Shoola 主期起宫和子期都用同一套对宫比较。"""
+    seed = _jhora_stronger_opposite_sign(
+        int(planet_positions[0][1][0]), planet_positions,
+        const_mod=const_mod, house_mod=house_mod, utils_mod=utils_mod,
+    )
     for i, group in enumerate(_group_by_maha(rows)):
-        if traditional:
-            # Shoola 每宫固定九年，主期起宫和子期都须用同一套对宫比较。
-            for row in group:
-                row["maha"] = SIGN_ABBR[(seed + i) % 12]
-        parent_name = group[0]["maha"]
-        if parent_name not in SIGN_INDEX:
-            continue
-        parent = SIGN_INDEX[parent_name]
+        parent = (seed + i) % 12
+        for row in group:
+            row["maha"] = SIGN_ABBR[parent]
         stronger = _jhora_stronger_opposite_sign(
             parent,
             planet_positions,
@@ -873,11 +816,14 @@ def _advance_solar_years(
     sidereal: bool,
     jhora8: bool = False,
     true_pushya: bool = False,
+    true_tropical: bool = False,
 ) -> float:
     """按太阳回归尺度把小数年换算为本地 JD。"""
     flags = int(swe_mod.FLG_SWIEPH | swe_mod.FLG_SPEED)
     if true_pushya:
         flags |= swe_mod.FLG_TRUEPOS | swe_mod.FLG_NONUT
+    elif true_tropical:
+        flags |= swe_mod.FLG_TRUEPOS
     elif sidereal:
         flags |= int(swe_mod.FLG_SIDEREAL)
 
@@ -968,29 +914,45 @@ def advance_tropical_solar_years(
     )
 
 
+def jhora_year_definition(cfg: Any) -> int:
+    raw = getattr(cfg, "strings", {}).get(
+        "YearDefinition", getattr(cfg, "numeric", {}).get("YearDefinition", 7)
+    )
+    try:
+        return int(str(raw).split()[-1])
+    except (ValueError, IndexError) as exc:
+        raise ValueError(f"不支持的 JHora YearDefinition: {raw!r}") from exc
+
+
 def dasha_year_settings(
     cfg: Any, jd: float, place: Any, *, const_mod: Any, drik_mod: Any,
     jhora8: bool = False, traditional: bool = False,
 ) -> tuple[Any, float, Callable[..., float]]:
     """主期和扩展系统共用年长及起日换算。当前 INI 的各组年定义相同。"""
-    raw = getattr(cfg, "strings", {}).get(
-        "YearDefinition", getattr(cfg, "numeric", {}).get("YearDefinition", 3)
-    )
+    year_id = 3 if traditional else jhora_year_definition(cfg)
     durations = const_mod.DHASA_YEAR_DURATION
-    if traditional:
-        raw = durations.MEAN_SIDEREAL_YEAR.value
-    try:
-        year_type = durations(int(str(raw).split()[-1]))
-    except (ValueError, IndexError) as exc:
-        raise ValueError(f"不支持的 JHora YearDefinition: {raw!r}") from exc
+    # JHora 8 的 3、7 是两种真太阳年。PyJHora 的均年枚举仅用于换算期长。
+    if year_id == 3:
+        year_type = durations.MEAN_SIDEREAL_YEAR
+    elif year_id == 7:
+        year_type = durations.MEAN_TROPICAL_YEAR
+    else:
+        try:
+            year_type = durations(year_id)
+        except ValueError as exc:
+            raise ValueError(f"不支持的 JHora YearDefinition: {year_id}") from exc
     days = drik_mod.dhasa_year_duration(
         jd=jd, place=place, dhasa_duration_type=year_type
     )
-    if traditional:
+    if year_id == 3:
         return year_type, days, partial(
             _advance_solar_years, sidereal=True, jhora8=jhora8, true_pushya=True,
         )
     if year_type in (durations.MEAN_TROPICAL_YEAR, durations.TRUE_TROPICAL_YEAR):
+        if jhora8 and year_id == 7:
+            return year_type, days, partial(
+                _advance_solar_years, sidereal=False, jhora8=True, true_tropical=True,
+            )
         return year_type, days, partial(advance_tropical_solar_years, jhora8=jhora8)
     if year_type in (durations.MEAN_SIDEREAL_YEAR, durations.TRUE_SIDEREAL_YEAR):
         return year_type, days, partial(advance_sidereal_solar_years, jhora8=jhora8)
@@ -1035,6 +997,7 @@ def compute_extended_dasas(
         place,
         const_mod=const_mod,
         drik_mod=drik_mod,
+        traditional=traditional,
     )
     clock_kwargs = {
         "advance_years": advance_years,
@@ -1113,7 +1076,6 @@ def compute_extended_dasas(
     )
     result["shoola"] = _align_shoola(
         shoola_rows,
-        traditional=traditional,
         planet_positions=rasi_planet_positions,
         const_mod=const_mod,
         house_mod=house_mod,

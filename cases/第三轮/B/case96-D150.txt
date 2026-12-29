@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  110      41    Bheema
+Sun                    35       110   Indra
+Moon                   1        150   Parameswari
+Mars                   1        1     Vasudha
+Mercury                38       113   Vahni
+Jupiter                37       37    Viswa
+Venus                  71       80    Sobhaa
+Saturn                 37       37    Viswa
+Rahu                   135      16    Prabhaa
+Ketu                   135      16    Prabhaa
+Bhava Lagna            99       24    Mudgala
+Hora Lagna             14       14    Kumbhini
+Ghati Lagna            56       95    Melaa
+Vighati Lagna          121      30    Kamala
+Pranapada Lagna        121      46    Amritapraasini
+Sree Lagna             76       75    Trailokya Mohanakari
+Indu Lagna             1        1     Vasudha
+Bhrigu Bindu           67       67    Gaalavee
+Kunda                  82       69    Nadee
+Dhooma                 101      101   Nirgatha
+Vyatipata              50       125   Dhanadaa
+Parivesha              50       125   Dhanadaa
+Indra Chapa            101      101   Nirgatha
+Upaketu                35       116   Achalaprabhaa
+Kaala                  91       16    Prabhaa
+Mrityu                 2        149   Naagapankaja
+Artha Prahara          116      35    Durdharaa
+Yama Ghantaka          104      29    Kalusha
+Maandi                 24       127   Ambujaa
+Gulika                 121      121   Haarini
+Prana Sphuta           61       61    Chitra
+Deha Sphuta            112      39    Vihwala
+Mrityu Sphuta          128      23    Musala
+Sookshma TriSphuta     1        150   Parameswari
+Tithi Sphuta           115      40    Anilaa
+Yoga Sphuta (Sun-Moon) 34       117   Saarini
+Rahu Tithi Sphuta      99       24    Mudgala
+Kshetra Sphuta         36       111   Swaahaa
+Beeja Sphuta           142      142   Kalasodbhava
+TriSphuta              78       73    Kaalikaa
+ChatusSphuta           113      113   Vahni
+PanchaSphuta           97       22    Dhruva
+Yoga Sphuta            52       99    Nisaachari
+Avayoga Sphuta         84       67    Gaalavee
+Varnada Lagna          110      41    Bheema
+V2                     110      35    Durdharaa
+V3                     110      35    Durdharaa
+V4                     110      35    Durdharaa
+V5                     110      41    Bheema
+V6                     110      110   Indra
+V7                     110      41    Bheema
+V8                     110      35    Durdharaa
+V9                     110      35    Durdharaa
+V10                    110      35    Durdharaa
+V11                    110      41    Bheema
+V12                    110      110   Indra
+

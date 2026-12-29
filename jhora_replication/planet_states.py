@@ -26,8 +26,9 @@ def d1_positions(longitudes: Mapping[str, float]) -> list:
 
 def chara_karakas(
     longitudes: Mapping[str, float], *, eight_planets: bool = False,
+    shadbala: Sequence[float] | None = None,
 ) -> dict[str, str]:
-    """按 CharaKarakaDefinition=0 分配八个角色，保留一星兼任的情况。"""
+    """按八星制或七、八星混合制分配角色，保留一星兼任的情况。"""
     from jhora.horoscope.chart import house
 
     degrees = [longitudes[name] % 30 for name in PLANETS[:7]]
@@ -46,6 +47,9 @@ def chara_karakas(
     # 除 AK 外，同一整度内推进最多者获得最后一个角色，空缺由固定星补位。
     positions = d1_positions(longitudes)
     father, mother = house.sthira_karakas(positions)[:2]
+    # 混合制的 MK 空缺由月亮、火星中六力较强者补位。
+    if shadbala is not None and shadbala[1] != shadbala[2]:
+        mother = 1 if shadbala[1] > shadbala[2] else 2
     fixed = {
         "AmK": "Mercury", "BK": "Mars", "MK": PLANETS[mother],
         "PiK": PLANETS[father], "PK": "Saturn", "GK": "Mercury",

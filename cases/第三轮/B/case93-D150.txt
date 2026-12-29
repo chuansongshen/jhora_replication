@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  7        144   Sangaraa
+Sun                    2        77    Suseetalaa
+Moon                   73       73    Kaalikaa
+Mars                   11       11    Maadhavi
+Mercury                93       18    Payaswini
+Jupiter (R)            119      44    Sodara
+Venus                  132      19    Maalaa
+Saturn (R)             138      63    Chiranjeevini
+Rahu                   1        1     Vasudha
+Ketu                   1        1     Vasudha
+Bhava Lagna            133      133   Kunda
+Hora Lagna             112      37    Viswa
+Ghati Lagna            50       125   Dhanadaa
+Vighati Lagna          36       36    Durbhagaa
+Pranapada Lagna        36       115   Yakshi
+Sree Lagna             8        83    Sivaa
+Indu Lagna             73       73    Kaalikaa
+Bhrigu Bindu           36       36    Durbhagaa
+Kunda                  79       79    Suprabhaa
+Dhooma                 70       70    Sudhaa
+Vyatipata              81       6     Sudhakarasama
+Parivesha              81       6     Sudhakarasama
+Indra Chapa            70       70    Sudhaa
+Upaketu                2        149   Naagapankaja
+Kaala                  127      52    Vishaakhya (Visha)
+Mrityu                 13       138   Basita
+Artha Prahara          106      45    Surasundari
+Yama Ghantaka          83       8     Suraa
+Maandi                 69       82    Sivadaa
+Gulika                 6        145   Satayajnaa
+Prana Sphuta           38       38    Visirna
+Deha Sphuta            135      16    Prabhaa
+Mrityu Sphuta          45       45    Surasundari
+Sookshma TriSphuta     68       143   Viraprasoo
+Tithi Sphuta           70       81    Sobhana
+Yoga Sphuta (Sun-Moon) 75       150   Parameswari
+Rahu Tithi Sphuta      1        1     Vasudha
+Kshetra Sphuta         52       52    Vishaakhya (Visha)
+Beeja Sphuta           101      101   Nirgatha
+TriSphuta              85       10    Manohara
+ChatusSphuta           89       62    Vichitra
+PanchaSphuta           90       61    Chitra
+Yoga Sphuta            92       17    Paraa
+Avayoga Sphuta         126      51    Kaanthaa
+Varnada Lagna          7        144   Sangaraa
+V2                     7        82    Sivadaa
+V3                     7        82    Sivadaa
+V4                     7        7     Saumya
+V5                     7        7     Saumya
+V6                     7        144   Sangaraa
+V7                     7        144   Sangaraa
+V8                     7        82    Sivadaa
+V9                     7        82    Sivadaa
+V10                    7        7     Saumya
+V11                    7        7     Saumya
+V12                    7        144   Sangaraa
+

@@ -68,7 +68,7 @@ def test_dasa_year_settings_affect_main_and_extended_dates(tmp_path):
     path = tmp_path / "sidereal.ini"
     config = samples.CONFIG_PATH.read_text(encoding="utf-8")
     path.write_text(
-        re.sub(r"(?m)^(YearDefinition=\d+ )3$", r"\g<1>1", config),
+        re.sub(r"(?m)^(YearDefinition=\d+ )7$", r"\g<1>1", config),
         encoding="utf-8",
     )
     birth = formal.metrics._parse_birth_data(samples._sample_path("case1.txt"))

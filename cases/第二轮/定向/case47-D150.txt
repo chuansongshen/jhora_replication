@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  100      51    Kaanthaa
+Sun                    97       97    Pasyathaa
+Moon                   48       123   Dhananjaya
+Mars                   80       71    Mritamsuga
+Mercury                121      46    Amritapraasini
+Jupiter (R)            30       105   Samaa
+Venus                  16       91    Somalataa
+Saturn                 67       142   Kalasodbhava
+Rahu                   120      31    Kaantaa
+Ketu                   120      31    Kaantaa
+Bhava Lagna            59       134   Mukunda
+Hora Lagna             27       124   Dhanakari
+Ghati Lagna            81       81    Sobhana
+Vighati Lagna          50       50    Kundini
+Pranapada Lagna        53       53    Vishanaasini
+Sree Lagna             12       139   Kodala
+Indu Lagna             48       103   Saamagaa
+Bhrigu Bindu           9        84    Balaa
+Kunda                  39       39    Vihwala
+Dhooma                 14       89    Sumanoharaa
+Vyatipata              137      137   Smaraa
+Parivesha              137      137   Smaraa
+Indra Chapa            14       89    Sumanoharaa
+Upaketu                97       22    Dhruva
+Kaala                  11       86    Gadaa
+Mrityu                 133      133   Kunda
+Artha Prahara          59       92    Mangala
+Yama Ghantaka          140      11    Maadhavi
+Maandi                 30       30    Kamala
+Gulika                 126      51    Kaanthaa
+Prana Sphuta           27       102   Saaraa
+Deha Sphuta            50       50    Kundini
+Mrityu Sphuta          71       146   Sataavari
+Sookshma TriSphuta     149      2     Vaishnavi
+Tithi Sphuta           100      51    Kaanthaa
+Yoga Sphuta (Sun-Moon) 143      68    Nirmalaa
+Rahu Tithi Sphuta      23       128   Isaani
+Kshetra Sphuta         4        4     Kaalakoota
+Beeja Sphuta           140      11    Maadhavi
+TriSphuta              122      122   Marutaa
+ChatusSphuta           69       82    Sivadaa
+PanchaSphuta           37       37    Viswa
+Yoga Sphuta            9        9     Maayaa
+Avayoga Sphuta         42       42    Sukhaprada
+Varnada Lagna          7        7     Saumya
+V2                     4        147   Sragvi
+V3                     11       140   Kokilamsa
+V4                     12       87    Gaadaa
+V5                     11       86    Gadaa
+V6                     4        4     Kaalakoota
+V7                     7        7     Saumya
+V8                     8        143   Viraprasoo
+V9                     3        148   Paatalini
+V10                    12       87    Gaadaa
+V11                    3        78    Sukhadaa
+V12                    8        8     Suraa
+

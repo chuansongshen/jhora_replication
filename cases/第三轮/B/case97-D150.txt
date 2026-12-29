@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  33       108   Kokilaa
+Sun                    33       108   Kokilaa
+Moon                   36       111   Swaahaa
+Mars                   121      46    Amritapraasini
+Mercury                94       57    Preeta
+Jupiter (R)            111      111   Swaahaa
+Venus                  127      127   Ambujaa
+Saturn (R)             46       105   Samaa
+Rahu                   11       11    Maadhavi
+Ketu                   11       11    Maadhavi
+Bhava Lagna            34       109   Kunjarakriti
+Hora Lagna             35       110   Indra
+Ghati Lagna            36       111   Swaahaa
+Vighati Lagna          50       125   Dhanadaa
+Pranapada Lagna        50       50    Kundini
+Sree Lagna             89       14    Kumbhini
+Indu Lagna             36       115   Yakshi
+Bhrigu Bindu           23       128   Isaani
+Kunda                  83       8     Suraa
+Dhooma                 99       99    Nisaachari
+Vyatipata              52       127   Ambujaa
+Parivesha              52       127   Ambujaa
+Indra Chapa            99       99    Nisaachari
+Upaketu                33       118   Madhuraa
+Kaala                  43       108   Kokilaa
+Mrityu                 119      44    Sodara
+Artha Prahara          130      130   Roudri
+Yama Ghantaka          107      44    Sodara
+Maandi                 9        9     Maayaa
+Gulika                 113      38    Visirna
+Prana Sphuta           126      25    Paasaa
+Deha Sphuta            97       22    Dhruva
+Mrityu Sphuta          69       69    Nadee
+Sookshma TriSphuta     138      13    Ghora
+Tithi Sphuta           2        2     Vaishnavi
+Yoga Sphuta (Sun-Moon) 69       82    Sivadaa
+Rahu Tithi Sphuta      129      129   Soolini
+Kshetra Sphuta         116      41    Bheema
+Beeja Sphuta           119      119   Maitri
+TriSphuta              31       120   Harini
+ChatusSphuta           62       62    Vichitra
+PanchaSphuta           74       74    Kalushaankuraa
+Yoga Sphuta            85       66    Naalaa
+Avayoga Sphuta         119      32    Kaalaa
+Varnada Lagna          33       118   Madhuraa
+V2                     33       118   Madhuraa
+V3                     33       108   Kokilaa
+V4                     33       108   Kokilaa
+V5                     33       33    Karikara
+V6                     33       33    Karikara
+V7                     33       118   Madhuraa
+V8                     33       118   Madhuraa
+V9                     33       108   Kokilaa
+V10                    33       108   Kokilaa
+V11                    33       33    Karikara
+V12                    33       33    Karikara
+

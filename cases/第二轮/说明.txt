@@ -1,0 +1,36 @@
+JHora 8 第二轮原版采样记录
+
+采集环境
+Windows 11 中的 Jagannatha Hora 8.0.0.0。安装目录下的 semo_18.se1 和 sepl_18.se1 与项目本地 DE431 文件的 SHA-256 分别相同。原版 TXT 通过复制完整计算结果或指定表格获取，以 UTF-8 保存，保留原有空格和换行。PDF 使用 Microsoft Print to PDF 全部页面打印，未重排盘图。
+
+按 docs/JHora第二轮录入表.csv 录入当地公历时间。统一使用 24 小时制、海拔 0 米、固定 UTC 偏移、无夏令时。城市库用于选择地点标签，随后按表写入并回读经纬度的度、分、秒，以及时区的方向、时、分。UTC 列仅用于核对。
+
+定向盘
+case43～48 每盘均有 11 页文字 PDF、完整英文 TXT 和 3 张附表。逐盘核对了输入、各页文字及渲染、主要星位、D150 的 56 行对象、七曜力量六分项、九段大运名称及交接。以下均为软件实测，未根据预计结果改动出生资料。
+
+case43、44 分别为 1852 年闰日末秒和次日首秒，均有 Index 124（Dhanakari）。
+case45、46 分别为 1900 年 2 月末秒和次日首秒，均有 Index 34（Kshamaa）。
+case47 有 Index 103（Saamagaa）、124（Dhanakari）、137（Smaraa）。Ket 结束与 Ven 开始均为 1920-10-13 23:59:59，完整 TXT 与 PDF 所列 Ven 主期起日均为 1920-10-13。
+case48 有 Index 43（Snigdha）、48（Kaamadrikkara Veerini）。Jup 结束与 Sat 开始均为 1838-09-05 00:00:00，完整 TXT 与 PDF 所列 Sat 主期起日均为 1838-09-05。
+以上交运为 UTC+08:00 当地时间。与上批 1,512 行合并统计后，D150 的 Index 已覆盖 1～150。原表提供 Division、Index 和名称，没有单列 Rasi。未以其他规则推算或补写。
+
+case25 配置对照
+四次均重新录入 2025-03-20 11:33:57、北京、东经 116°23′00″、北纬 39°54′00″、UTC+08:00。每组 jhora.ini 通过 File → Export preferences 在同盘完整 TXT 和 Vimsottari 表导出后、选项截图前取得。定向/jhora.ini 则在 A-即时截图后、录入 case43 前导出。
+
+A 组
+从上批 cases/待验收/默认/jhora.ini 的逐字节副本导入。A-即时的 case25.txt 和 case25-Vimsottari.txt 均与上批逐字节一致。六个分盘 D3、D7、D10、D16、D24、D60 的标题都是 Trd。年制菜单选中 True sidereal solar year，Chara Karaka 选中 Eight chara karakas。日出使用太阳中心到达东方真地平线，D150 使用 Chandra Kala Nadi 非等分法。
+
+保持 A 完成全部 26 个新盘后，正常退出 JHora，关闭临时 Untitled 盘，不另存 JHD。确认旧进程结束后启动新进程，没有重新加载或选择计算设置。A-重启的六个分盘标题、导出 INI 及九段主期与 A-即时一致。完整文本仅第 140 行不同，Vaiseshikamsas 表中 Rahu 的 Dasa Varga (10) 一栏由 2-Paarijaata 变为空白，Shodasa Varga (16) 一栏仍为 2-Bhedaka。两份原文均保留。仅凭本轮观察无法确定差异原因。
+
+B 组
+已备份原设置。在完成 A-重启后，执行 Preferences → Related to Calculations → Set Calculation Options as recommended by author，没有单独调整分盘或手改 INI。重新输入 case25 并导出 B-即时。正常退出、确认进程结束、重新启动，未重选设置，再次录入同盘并导出 B-重启。
+两次 B 的完整文本、大运附表、导出 INI 分别逐字节相同。D3、D7、D10、D16、D24、D60 的标题依次是 US、7-1、5-8、Rev、Rev、RvAr。年制菜单选中 True tropical solar year，Chara Karaka 选中 Mixed 7/8 chara karakas of Parasara。B 同时改变了多个选项，不能把组间差异全部归因于 D3。
+
+INI 来源和写入时点
+每次重启前后均只读复制并比对 Windows 用户目录下的 AppData\Local\VirtualStore\Program Files (x86)\Jagannatha Hora\jhcore\jhora.ini。该磁盘文件与程序菜单导出的同名文件分开核对。
+• A-即时、A-重启和定向目录的导出 INI 完全相同。与上批默认 INI 相比，只有 RasiDasaToBeDisplayed 从 39 变为 28。A 导入后至退出前，磁盘内容仍为操作前的设置。正常退出后磁盘文件与上批默认 INI 完全相同，重新启动后仍相同。
+• B 选择前磁盘文件仍为 A。B 退出前已与 B-即时导出的 INI 一致，退出后写入时间更新，内容不变。重启后磁盘文件仍相同。
+• 采样结束后重新导入操作前的备份并保存。再次导出的 INI 和磁盘 INI 均与操作前备份逐字节相同。
+
+盲测
+case49～68 按表顺序独立保存在本地，未使用复刻引擎对比或按盘面结果更换样本。仅核对文件、输入和同盘导出的完整性与一致性。待验版本固定后再整组交付。

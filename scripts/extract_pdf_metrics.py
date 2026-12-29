@@ -303,6 +303,7 @@ def _chart_placements(doc) -> dict[str, dict[str, str]]:
     labels = re.compile(r"A1[01]|A[2-9]|AL|UL|As|Su|Mo|Ma|Me|Ju|Ve|Sa|Ra|Ke")
     charts = {}
     for index in (0, *range(8, len(doc))):
+        lines = None
         spans = [
             (*span["origin"], span["text"].strip())
             for block in doc[index].get_text("dict")["blocks"]
@@ -316,14 +317,26 @@ def _chart_placements(doc) -> dict[str, dict[str, str]]:
             # 避免相邻标记或逆行括号被 PDF 的分词规则合并。
             left, top = anchor_x - 34.5, anchor_y - 24
             width, height = 36, 34.4
-            # Microsoft Print to PDF 的大盘每格约 59.2 × 56.5 pt。
-            # 页内两盘的标题间距随打印版式变化，不能直接复用小盘坐标。
+            # 大盘的打印比例和标题位置会改变。用贯穿盘面的内框测量格宽与格高。
             if any(
                 other == "Natal Chart" and abs(y - anchor_y) < 1
                 and abs(x - anchor_x) > 260 for x, y, other in spans
             ):
-                left, top = anchor_x - 100, anchor_y - 70
-                width, height = 59.2, 56.5
+                if lines is None:
+                    lines = [d["rect"] for d in doc[index].get_drawings()]
+                horizontal = [
+                    r for r in lines if r.x0 < anchor_x < r.x1 and r.height < 1 and r.width > 200
+                ]
+                vertical = [
+                    r for r in lines if r.y0 < anchor_y < r.y1 and r.width < 1 and r.height > 200
+                ]
+                if not horizontal or not vertical:
+                    raise ValueError(f"第 {index + 1} 页缺少大盘格线")
+                across = min(horizontal, key=lambda r: r.width)
+                down = min(vertical, key=lambda r: r.height)
+                # 文字基线可能略低于格线，用基线上方 3 pt 归格。
+                left, top = across.x0, down.y0 + 3
+                width, height = across.width / 4, down.height / 4
             title = None
             signs = {}
             for x, y, text in spans:

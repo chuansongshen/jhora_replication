@@ -189,7 +189,7 @@ def load_case_bundle(sample: str, tmp_dir: Path, *, printed: bool = False) -> di
             raise ValueError("补样只使用出生资料和原版配置")
         text, diagrams = supplement.reference(path, tmp_dir)
         mean = path.parent.name == "平均交点"
-        config_path = supplement.ROOT / ("平均交点" if mean else "默认") / "jhora.ini"
+        config_path = supplement.config_path(path)
         node_mode = "mean" if mean else "true"
     elif sample in PDF_SAMPLES:
         if printed:
@@ -206,10 +206,15 @@ def load_case_bundle(sample: str, tmp_dir: Path, *, printed: bool = False) -> di
     if printed:
         birth["ayanamsa"] = reference
     birth["strict_ephemeris"] = True
-    if sample in supplement.SAMPLES:
-        birth["jhora_profile"] = "traditional"
     chart = generate_chart(birth, config_path=config_path)
     vedic = chart["vedic"]
+    if sample in supplement.SAMPLES:
+        recommended = sample in supplement.RECOMMENDED
+        config = vedic["calculation_config"]
+        assert config["jhora_year_definition"] == (7 if recommended else 3)
+        assert config["special_lagna_sun"] == ("birth" if recommended else "sunrise")
+        assert config["chara_karaka_mode"] == ("mixed" if recommended else "eight")
+        assert config["arudha_mode"] == ("longitude" if recommended else "sign")
     ephemeris = vedic["ephemeris"]
     if (
         ephemeris["data_release"] != "DE431"
@@ -237,6 +242,97 @@ def test_reference_inventory():
     assert set(DASHA_ROW_COUNTS) == {k for k, _ in MAIN_DASHA_SECTIONS + DASHA_SECTIONS}
     for sample in PDF_SAMPLES:
         assert samples._sample_path(sample).is_file(), sample
+
+
+def test_case25_restart_references():
+    """原版 A 重启后只有 Rahu 十盘计数冲突，其他字段及 B 必须可重复。"""
+    folder = supplement.ROUND2 / "配置"
+    for group in ("A", "B"):
+        first = folder / f"{group}-即时"
+        restart = folder / f"{group}-重启"
+        for name in ("jhora.ini", "case25-Vimsottari.txt"):
+            assert (first / name).read_bytes() == (restart / name).read_bytes()
+    assert (folder / "B-即时/case25.txt").read_bytes() == (
+        folder / "B-重启/case25.txt"
+    ).read_bytes()
+    assert (folder / "A-即时/jhora.ini").read_bytes() == (
+        supplement.ROUND2 / "定向/jhora.ini"
+    ).read_bytes()
+    for name in ("case25.txt", "case25-Vimsottari.txt"):
+        assert (folder / "A-即时" / name).read_bytes() == (
+            supplement.ROOT / "默认" / name
+        ).read_bytes()
+    first, restart = (
+        (folder / f"A-{phase}/case25.txt").read_text(encoding="utf-8").splitlines()
+        for phase in ("即时", "重启")
+    )
+    changes = [(a.split(), b.split()) for a, b in zip(first, restart, strict=True) if a != b]
+    assert changes == [(["Rahu", "2-Paarijaata", "2-Bhedaka"], ["Rahu", "2-Bhedaka"])]
+
+
+@pytest.mark.parametrize("group", ["A", "B"])
+@pytest.mark.parametrize("phase", ["即时", "重启"])
+def test_case25_exported_preferences(group, phase):
+    """仅用每次导出的偏好和出生资料，核对 TXT 的六套大运和两组联动选项。"""
+    path = supplement.ROUND2 / "配置" / f"{group}-{phase}/case25.txt"
+    birth = metrics._parse_birth_data(path)
+    assert birth == metrics._parse_birth_data(supplement.ROOT / "默认/case25.txt")
+    ayanamsa = birth.pop("ayanamsa")
+    birth["strict_ephemeris"] = True
+    chart = generate_chart(birth, config_path=path.with_name("jhora.ini"))
+    vedic = chart["vedic"]
+    config = vedic["calculation_config"]
+    assert config["node_mode"] == "true"
+    assert vedic["ephemeris"]["data_release"] == "DE431"
+    assert config["jhora_year_definition"] == (3 if group == "A" else 7)
+    assert config["special_lagna_sun"] == ("sunrise" if group == "A" else "birth")
+    assert config["chara_karaka_mode"] == ("eight" if group == "A" else "mixed")
+    assert config["arudha_mode"] == ("sign" if group == "A" else "longitude")
+    bundle = {
+        "sample": str(path.relative_to(samples.CASE_DIR)), "path": path, "birth": birth,
+        "reference_ayanamsa": ayanamsa, "printed": False, "chart": chart,
+        "metrics_text": path.read_text(encoding="utf-8"),
+    }
+    test_formal_ini_positions_and_categories(bundle)
+    test_formal_auxiliary_positions(bundle)
+    test_formal_chara_karakas(bundle)
+    test_formal_config_compatible_varga_placements_match_exactly(bundle)
+    test_formal_shadbala_all_columns_and_ranking(bundle)
+    test_formal_vimsopaka_scores_and_ranking(bundle)
+    test_formal_planet_states(bundle)
+    test_formal_ashtakavarga(bundle)
+    test_formal_birth_panchanga_categories_and_display_precision(bundle)
+    test_formal_hora_lord(bundle)
+    if group == "A":
+        assert set(vedic["arudha_signs"]) == set(ARUDHA_NAMES)
+        assert not set(ARUDHA_NAMES).intersection(vedic["aux_markers"])
+    else:
+        test_formal_arudha_markers_meet_acceptance(bundle)
+    # A 的两份文本除已登记的计数冲突外完全相同。
+    if group == "B" or phase == "即时":
+        test_formal_vaiseshikamsa_counts(bundle)
+    for value in _position_fields(bundle, arudha_longitudes=group == "B"):
+        assert value.grade in ({"S"} if value.module == "主盘" else {"S", "A"}), value
+    sections = MAIN_DASHA_SECTIONS + tuple(
+        pair for pair in DASHA_SECTIONS if pair[0] in {"moola", "kalachakra", "narayana", "sudasa"}
+    )
+    assert not dasha_date_differences(bundle, sections)
+    endpoints = list(supplement.maha_differences(bundle))
+    assert len(endpoints) == 18
+    assert all(row[-1] == 0 for row in endpoints), endpoints
+
+
+@pytest.mark.parametrize("number, lord, clock", [(47, "Ven", "23:59:59"), (48, "Sat", "00:00:00")])
+def test_midnight_maha_transition(number, lord, clock, tmp_path):
+    bundle = load_case_bundle(f"第二轮/定向/case{number}.txt", tmp_path)
+    vedic = bundle["chart"]["vedic"]
+    times = supplement.maha(bundle["path"])
+    i = next(i for i, row in enumerate(times) if row[0] == lord)
+    start = times[i][1]
+    assert start.time().isoformat() == clock
+    assert vedic["vimsottari_maha"][i]["start"] == start.isoformat()
+    assert vedic["vimsottari_maha"][i - 1]["end"] == start.isoformat()
+    assert vedic["vimsottari"][9 * i]["start"] == start.date().isoformat()
 
 
 def _assert_main_positions(sample, actual, expected):
@@ -603,10 +699,13 @@ def test_formal_config_compatible_varga_placements_match_exactly(formal_extended
     methods = samples._parse_reference_varga_methods(labels)
     if sample in supplement.SAMPLES:
         assert set(expected) == PDF_VARGAS | {"D81", "D108", "D144"}
-        assert all(methods[k] == 1 for k in expected)
+        variants = {
+            "D3": 5, "D7": 2, "D10": 3, "D16": 2, "D24": 2, "D60": 3,
+        } if sample in supplement.RECOMMENDED else {}
+        assert all(methods[k] == variants.get(k, 1) for k in expected)
         assert bundle["chart"]["vedic"]["nadyamsa"] == {
-            key: {"division": division, "index": index}
-            for key, division, index, _ in supplement.nadyamsa_rows(bundle["path"])
+            key: {"division": division, "index": index, "name": label}
+            for key, division, index, label in supplement.nadyamsa_rows(bundle["path"])
         }
     failures = []
     for factor, expected_rows in expected.items():
@@ -621,11 +720,11 @@ def test_formal_config_compatible_varga_placements_match_exactly(formal_extended
     assert not failures, f"{sample} 分盘落座不一致: {failures}"
 
 
-def dasha_date_differences(bundle):
+def dasha_date_differences(bundle, sections=MAIN_DASHA_SECTIONS + DASHA_SECTIONS):
     """按表记录原版与工程的日期差，正数表示工程日期较晚。"""
     vedic = bundle["chart"]["vedic"]
     differences = []
-    for key, title in MAIN_DASHA_SECTIONS + DASHA_SECTIONS:
+    for key, title in sections:
         if (key, title) in MAIN_DASHA_SECTIONS:
             rows = vedic[key]
             refs = samples._parse_reference_planet_dasa(bundle["path"], title, limit=None)
@@ -733,8 +832,7 @@ def _angle_limits(name):
     return "其他特殊上升点", PRECISION_POSITION_ARCSECONDS, formal
 
 
-def precision_fields(bundle):
-    """供回归断言和逐项报告共用。PDF 不补造岁差、Arudha 黄经等缺失字段。"""
+def _position_fields(bundle, *, arudha_longitudes):
     path = bundle["path"]
     vedic = bundle["chart"]["vedic"]
     if not bundle["printed"] and bundle["reference_ayanamsa"] is not None:
@@ -749,7 +847,7 @@ def precision_fields(bundle):
         names.extend(SPHUTA_FORMAL_LIMITS_ARCMINUTES)
     refs = samples._parse_reference_longitudes(path)
     refs.update(samples._parse_reference_named_longitudes(path, names))
-    if bundle["sample"] not in PDF_SAMPLES and bundle["sample"] not in supplement.SAMPLES:
+    if arudha_longitudes:
         markers = metrics._parse_body_markers(path.read_text(encoding="utf-8"))
         refs.update({name: markers[name] for name in ARUDHA_NAMES})
     categories = samples._parse_reference_body_details(path, list(refs))
@@ -765,6 +863,15 @@ def precision_fields(bundle):
             limit, formal, mismatch,
         )
 
+
+def precision_fields(bundle):
+    """供回归断言和逐项报告共用。PDF 不补造岁差、Arudha 黄经等缺失字段。"""
+    path = bundle["path"]
+    vedic = bundle["chart"]["vedic"]
+    sample = bundle["sample"]
+    yield from _position_fields(
+        bundle, arudha_longitudes=sample not in PDF_SAMPLES and sample not in supplement.SIGN_ONLY,
+    )
     bhava = vedic["bhava_bala"]
     houses = metrics._parse_bhava_table(bundle["metrics_text"])
     if len(houses) != 12:
@@ -816,7 +923,7 @@ def test_precision_angles_and_bhava(formal_extended_bundle):
         _assert_sphutas(bundle["path"], bundle["chart"])
     failures = []
     for value in precision_fields(bundle):
-        if not bundle["printed"] and value.module in ("主盘", "七曜分项"):
+        if not bundle["printed"] and value.module in ("主盘", "七曜分项", "Kunda"):
             # 已逐项对齐的原版显示值另行锁定，保留其余列原有分级。
             assert value.grade == "S", (bundle["sample"], value)
         # 手动输入打印岁差会放大组合点的舍入误差。只在这组对照保留原诊断线。
@@ -901,16 +1008,17 @@ def test_formal_arudha_markers_meet_acceptance(formal_extended_bundle):
     sample = bundle["sample"]
     actual = bundle["chart"]["vedic"]["aux_markers"]
     marker_names = ARUDHA_NAMES
-    if sample in supplement.SAMPLES:
+    if sample in supplement.SIGN_ONLY:
         assert bundle["chart"]["vedic"]["arudha_signs"] == {
             key: bundle["diagrams"]["Rasi"][key] for key in marker_names
         }
         return
-    if sample in PDF_SAMPLES:
+    if sample in PDF_SAMPLES or sample in supplement.RECOMMENDED:
         signs = tuple(samples.SIGN_BASE)
         for name in marker_names:
             assert signs[int(actual[name] // 30)] == bundle["diagrams"]["Rasi"][name], name
-        return
+        if sample in PDF_SAMPLES:
+            return
 
     _assert_categories(bundle["path"], bundle["chart"]["vedic"]["body_details"], marker_names)
     expected = metrics._parse_body_markers(bundle["path"].read_text(encoding="utf-8"))

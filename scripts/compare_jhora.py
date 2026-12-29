@@ -91,11 +91,17 @@ def _supplement_report(tmp_dir: Path, output_dir: Path | None):
     """分组保留补样数据。同编号交点对照不增加独立输入数。"""
     sup = checks.supplement
     summary, times, nadi = [], [], []
-    for group, ids in sup.GROUPS.items():
+    all_fields, all_dates = [], []
+    groups = [
+        (root.name, group, ids)
+        for root, batches in sup.BATCHES for group, ids in batches.items()
+    ]
+    for batch, folder, ids in groups:
+        group = folder if batch == sup.ROOT.name else batch + folder
         fields, dates = [], []
         errors = []
         for number in ids:
-            sample = f"待验收/{group}/case{number}.txt"
+            sample = f"{batch}/{folder}/case{number}.txt"
             bundle = checks.load_case_bundle(sample, tmp_dir)
             vedic = bundle["chart"]["vedic"]
             checks.test_formal_auxiliary_positions(bundle)
@@ -113,7 +119,10 @@ def _supplement_report(tmp_dir: Path, output_dir: Path | None):
             divisions = list(sup.nadyamsa_rows(bundle["path"]))
             for name, division, index, label in divisions:
                 row = vedic["nadyamsa"][name]
-                nadi.append((group, number, name, division, row["division"], index, row["index"], label))
+                nadi.append((
+                    group, number, name, division, row["division"], index, row["index"],
+                    label, row["name"],
+                ))
             summary.append((
                 group, number, vedic["calculation_config"]["node_mode"],
                 len(values), *(grades[g] for g in "SABF"),
@@ -126,6 +135,8 @@ def _supplement_report(tmp_dir: Path, output_dir: Path | None):
         if directory:
             directory.mkdir(parents=True, exist_ok=True)
         _report_fields(fields, dates, len(ids), directory, label=f"补样 {group}")
+        all_fields.extend(fields)
+        all_dates.extend(dates)
         print(f"{group}共 {len(ids)} 盘，大运起日差异 {len(dates)} 行，"
               f"主期起止同秒 {errors.count(0)}/{len(errors)}，最大差 {max(errors)} 秒")
     if output_dir:
@@ -143,9 +154,10 @@ def _supplement_report(tmp_dir: Path, output_dir: Path | None):
         _write_csv(
             output_dir / "supplement-d150.csv",
             ["组别", "案例号", "对象", "原版 Division", "工程 Division",
-             "原版 Index", "工程 Index", "原版名称（仅供查阅）"],
+             "原版 Index", "工程 Index", "原版名称", "工程名称"],
             nadi,
         )
+    return all_fields, all_dates
 
 
 def compare(output_dir: Path | None = None) -> None:
@@ -188,7 +200,16 @@ def compare(output_dir: Path | None = None) -> None:
                 rows,
             )
     with TemporaryDirectory() as tmp:
-        _supplement_report(Path(tmp), output_dir)
+        extra_fields, extra_dates = _supplement_report(Path(tmp), output_dir)
+    fields.extend(extra_fields)
+    grades = Counter(value.grade for _, value in fields)
+    count = len(samples) + len(checks.supplement.SAMPLES)
+    if output_dir is not None:
+        combined = output_dir / "all"
+        combined.mkdir(exist_ok=True)
+        _report_fields(fields, differences["default"] + extra_dates, count, combined, label="全部导出")
+    print(f"共 {count} 组，S 级 {grades['S']}/{len(fields)}（{grades['S'] / len(fields):.2%}），"
+          f"A 级 {grades['A']}，B 级 {grades['B']}，F 级 {grades['F']}")
 
 
 if __name__ == "__main__":

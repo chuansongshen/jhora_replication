@@ -14,6 +14,7 @@ JHora 表：12 宫 × Bhava Bala / In rupas / Lord's bala / DigBala / DrigBala�
 
 from __future__ import annotations
 
+import calendar
 import logging
 import math
 from datetime import date
@@ -319,8 +320,10 @@ def _jhora_sthana_bala(
             int(sign) == int(strength_mod.const.moola_trikona_of_planets[planet])
             and not start <= longitude <= end
         ):
-            # PyJHora 把整个 Moola Trikona 星座记为 45；区间外应回到本宫 30。
-            d1_component[planet] = 30.0
+            # 区间外按普通落座评分。月亮在金牛座，不能一律按本宫给 30 分。
+            d1_component[planet] = strength_mod._sapthavargaja_bala_2(
+                rasi_positions, 2, compound_relations,
+            )[planet]
     sapta_total = list(map(sum, zip(*sapta_components)))
     dreshkon_offsets = (0, 8, 0, 4, 0, 8, 4)
     dreshkon = [
@@ -395,7 +398,7 @@ def _jhora_cheshta_bala(
         else strength_mod.drik.dhasavarga(jd, place, divisional_chart_factor=1)
     )
     true = [sign * 30 + degree for _, (sign, degree) in positions[:7]]
-    year, _, _, hour = strength_mod.utils.jd_to_gregorian(jd)
+    year, month, _, hour = strength_mod.utils.jd_to_gregorian(jd)
     # 从原版五列反推，平运动的时间和经度分别按 HH.MM、DD.MM 读入。
     # _DAYS_FROM_EPOCH 已减去十进制度，补回差值。西经的分也带负号。
     minutes = round(hour * 60, 6) % 60
@@ -407,8 +410,10 @@ def _jhora_cheshta_bala(
     )
     elapsed = year - 1900
     if elapsed < 0:
-        # 原版平运动只从 1900 向后累计整年，历元前仍计入当年日数。
+        # 历元以前原版只累计当年的月日，三月起仍按平年月份表取日序。
         days += (date(1900, 1, 1) - date(year, 1, 1)).days
+        if month > 2 and calendar.isleap(year):
+            days -= 1
     epoch = strength_mod.planet_mean_positions_at_epoch_ujjain_1900
     sun_mean = (epoch[0] + days * 0.9856028) % 360
     c = strength_mod.const
@@ -418,14 +423,19 @@ def _jhora_cheshta_bala(
         0.0,
         6.67 - 0.0013 * elapsed,
         -3.33 - 0.0067 * elapsed,
-        -5.0 - 0.0011 * elapsed,
+        -5.0 - 0.001 * elapsed,
         5.0 + 0.001 * elapsed,
     )
     values = [0.0, _arc_strength(true[1], true[0])]
     planets = (c._MARS, c._MERCURY, c._JUPITER, c._VENUS, c._SATURN)
     for i, planet in enumerate(planets, 2):
-        # 水星按六位小数的平日行量计算，七位值经过百年累积会改变显示末位。
-        motion = 4.092318 if planet == c._MERCURY else c.daily_mean_motions[planet]
+        # 由跨历元运动力及 Phala 反推。金星的年修正与日行量须配套使用。
+        if planet == c._MERCURY:
+            motion = 4.092318
+        elif planet == c._VENUS:
+            motion = 1.60214607
+        else:
+            motion = c.daily_mean_motions[planet]
         mean = (epoch[i] + days * motion + corrections[i - 2]) % 360
         apex = sun_mean
         if planet in (c._MERCURY, c._VENUS):

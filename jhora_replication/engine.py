@@ -327,17 +327,18 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             from jhora import const  # type: ignore
             from jhora import utils  # type: ignore
             from jhora.horoscope.chart import ashtakavarga, charts, strength as strength_mod  # type: ignore
-            from jhora.horoscope.dhasa.graha import ashtottari  # type: ignore
             from jhora.panchanga import drik  # type: ignore
             import swisseph as swe  # type: ignore
     except ImportError:
         logger.exception("Unable to import jhora, proceeding with empty result")
         return {}
+    from . import dasa_ext as dasa_ext_mod
     from . import ephemeris as ephemeris_mod
 
     ephemeris_state: ephemeris_mod.EphemerisState | None = None
     ephemeris_metadata: Dict[str, Any] = {}
-    traditional = birth_data.get("jhora_profile") == "traditional"
+    force_traditional = birth_data.get("jhora_profile") == "traditional"
+    sidereal_solar = False
     try:
         date = datetime.fromisoformat(str(birth_data["date"])).date()
         time = datetime.fromisoformat(
@@ -363,6 +364,21 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
 
         options = getattr(cfg, "numeric", {})
         strings = getattr(cfg, "strings", {})
+        year_id = 3 if force_traditional else dasa_ext_mod.jhora_year_definition(cfg)
+        sidereal_solar = year_id == 3
+
+        def traditional_option(key: str, recommended: int) -> bool:
+            if force_traditional:
+                return True
+            value = options.get(key, strings.get(key, recommended))
+            if value not in (0, recommended):
+                raise ValueError(f"不支持的 {key}={value}")
+            return value == 0
+
+        sunrise_lagnas = traditional_option("ContinuousSpecialLagnas", 1)
+        sign_arudhas = traditional_option("LongitudeBasedBhavaArudhas", 1)
+        eight_karakas = traditional_option("CharaKarakaDefinition", 3)
+        traditional = sidereal_solar and sunrise_lagnas and sign_arudhas and eight_karakas
         node_setting = birth_data.get("true_nodes")
         if node_setting is None:
             node_setting = options.get("TrueNodes", strings.get("TrueNodes", 0))
@@ -395,9 +411,10 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             compatibility=str(birth_data.get("jhora_compatibility", "JHORA_8")),
         )
         jhora8 = ephemeris_metadata["compatibility"] == "JHORA_8"
-        if traditional and (not jhora8 or options.get("UserSelectedAyanamsa") != 21):
-            raise ValueError("传统导出模式需要 JHora 8 和 True Pushya")
+        if sidereal_solar and (not jhora8 or options.get("UserSelectedAyanamsa") != 21):
+            raise ValueError("恒星太阳年模式需要 JHora 8 和 True Pushya")
         ayanamsa = birth_data.get("ayanamsa")
+        auto_pushya = False
         if ayanamsa is None:
             selection = options.get(
                 "UserSelectedAyanamsa", strings.get("UserSelectedAyanamsa", 17)
@@ -416,7 +433,9 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
                     jd_utc, swe.FLG_SWIEPH | swe.FLG_TRUEPOS | swe.FLG_NONUT
                 )
             offset = "DeltaFromUserSelectedAyanamsa"
-            ayanamsa += float(options.get(offset, strings.get(offset, 0)))
+            delta = float(options.get(offset, strings.get(offset, 0)))
+            ayanamsa += delta
+            auto_pushya = jhora8 and selection == 21 and delta == 0
         ayanamsa_at_birth = float(ayanamsa)
         if not math.isfinite(ayanamsa_at_birth):
             raise ValueError("岁差必须是有限数值")
@@ -426,20 +445,17 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
         drik.set_ayanamsa_mode(
             "SIDM_USER", ayanamsa_value=ayanamsa_at_birth, jd=epoch
         )
-        from . import dasa_ext as dasa_ext_mod
         from .planet_states import PLANETS, chara_karakas, d1_positions, planet_states
 
         planet_names = dict(enumerate(PLANETS))
-        dasa_names = dasa_ext_mod.PLANET_ABBR
         sign_abbr = dasa_ext_mod.SIGN_ABBR
         nakshatra_abbr = dasa_ext_mod.NAKSHATRA_ABBR
 
         def _sidereal_angles(utc_jd: float) -> tuple[float, float]:
-            # 保留出生时的岁差锚点，只累加到时段上升点的岁差变化。
-            # 直接请求 SIDEREAL 宫头还会扣除章动，Gulika 组合点会放大误差。
+            # 原版宫头用 UT 数值取岁差。再加一次 ΔT 会在 Kunda 放大 81 倍。
             ayana = ayanamsa_at_birth
-            if jhora8 and utc_jd != jd_utc:
-                _, ayana = swe.get_ayanamsa_ex_ut(utc_jd, swe.FLG_SWIEPH | swe.FLG_NONUT)
+            if jhora8:
+                _, ayana = swe.get_ayanamsa_ex(utc_jd, swe.FLG_SWIEPH | swe.FLG_NONUT)
             _, angles = swe.houses_ex(
                 utc_jd, float(place.latitude), float(place.longitude),
                 flags=swe.FLG_SWIEPH,
@@ -450,6 +466,10 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             )
 
         full_ascendant, full_midheaven = _sidereal_angles(jd_utc)
+        if auto_pushya:
+            # Kunda 误差区间的负中点折回出生上升点，取整至微角秒（验收标准 §9.5）。
+            # 只校准自动 True Pushya，保留 Kunda 与上升点的 81 倍关系。
+            full_ascendant = (full_ascendant - 0.000001 / 3600) % 360
         from .jhora_config import HouseTypeWanted
 
         house_type_raw = getattr(cfg, "enums", {}).get("HouseTypeWanted", 1)
@@ -564,40 +584,14 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             return _sidereal_angles(utc_jd)[0]
 
         lagna_sun = planet_longitudes["Sun"]
-        if traditional:
+        if sunrise_lagnas:
             sunrise_utc = jd_utc - elapsed_seconds / 86400
             lagna_sun = drik.sidereal_longitude(sunrise_utc, swe.SUN)
 
         def _special_ascendant_longitude(lagna_rate_factor: float) -> float:
             """按 JHora 日出基准计算 Bhava/Hora/Ghati/Vighati Lagna。"""
             elapsed_minutes = elapsed_seconds / 60.0
-            if traditional:
-                return (lagna_sun + elapsed_minutes * lagna_rate_factor) % 360
-            continuous_mode = int(
-                getattr(cfg, "numeric", {}).get("ContinuousSpecialLagnas", 0)
-            )
-            if continuous_mode == 0:
-                # 当前 JHora 配置的导出以出生时太阳作为连续基准。
-                return (
-                    planet_longitudes["Sun"]
-                    + elapsed_minutes * lagna_rate_factor
-                ) % 360
-            sunrise_jd = drik.sunrise(
-                utils.gregorian_to_jd(
-                    drik.Date(
-                        sunrise_date.year,
-                        sunrise_date.month,
-                        sunrise_date.day,
-                    )
-                ),
-                place,
-            )[2]
-            sunrise_chart = charts.divisional_chart(
-                sunrise_jd + place.timezone / 24,
-                place,
-            )[: const._pp_count_upto_ketu]
-            sun_longitude = sunrise_chart[1][1][0] * 30 + sunrise_chart[1][1][1]
-            return (sun_longitude + elapsed_minutes * lagna_rate_factor) % 360
+            return (lagna_sun + elapsed_minutes * lagna_rate_factor) % 360
 
         def _pranapada_lagna_longitude() -> float:
             # Janma Ghatis 的四位小数只用于显示，提前舍入会放大为最多 21.6″。
@@ -708,13 +702,15 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             + planet_longitudes["Mrityu Sphuta"]
         ) % 360
 
-        nadi = nadyamsa(planet_longitudes)
+        # D150 的差异只在整组推荐设置下得到验证，混合设置沿用原有分段。
+        recommended = year_id == 7 and not (sunrise_lagnas or sign_arudhas or eight_karakas)
+        nadi = nadyamsa(planet_longitudes, recommended=recommended)
         vargas = compute_vargas(
             planet_longitudes,
             cfg,
             charts_mod=charts,
             sign_abbr=sign_abbr,
-            traditional=traditional,
+            traditional=force_traditional,
         )
         if traditional:
             # 传统盘各阶 Varnada 要在该分盘内重新由 Lagna、Hora 计数。
@@ -750,61 +746,25 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             sun_longitude=planet_longitudes["Sun"],
             moon_longitude=planet_longitudes["Moon"],
         )
-        if traditional:
+        if sidereal_solar:
             # 整个回归求根过程共用星表，避免每个时刻反复打开星历。
             swe.set_ephe_path(os.pathsep.join((
                 str(Path(__file__).with_name("data")), ephemeris_metadata["path"],
             )))
         year_settings = dasa_ext_mod.dasha_year_settings(
             cfg, jd, place, const_mod=const, drik_mod=drik,
-            jhora8=jhora8, traditional=traditional,
+            jhora8=jhora8, traditional=force_traditional,
         )
-        year_type, year_days, advance_years = year_settings
-        def _format_dasa_rows(rows: list[Any]) -> list[dict[str, Any]]:
-            formatted = []
-            for lords, start_date, duration_years in rows:
-                if len(lords) < 2:
-                    continue
-                year, month, day, start_hour = start_date
-                raw_start_jd = utils.julian_day_number(
-                    (int(year), int(month), int(day)),
-                    (float(start_hour), 0, 0),
-                )
-                offset_years = (raw_start_jd - jd) / year_days
-                display_start = utils.jd_to_gregorian(
-                    advance_years(
-                        jd,
-                        offset_years,
-                        timezone=float(place.timezone),
-                        swe_mod=swe,
-                    )
-                )
-                formatted.append(
-                    {
-                        "maha": dasa_names[lords[0]],
-                        "antara": dasa_names[lords[1]],
-                        "start": (
-                            f"{int(display_start[0]):04d}-"
-                            f"{int(display_start[1]):02d}-"
-                            f"{int(display_start[2]):02d}"
-                        ),
-                        "duration_years": duration_years,
-                    }
-                )
-            return formatted
-
+        year_type, _, advance_years = year_settings
+        # 两套月宿大运都取主盘的完整月亮黄经，避免分别重算月亮导致跨日。
+        clock = dict(
+            advance_years=advance_years, origin_jd=jd, timezone=float(place.timezone),
+            utils_mod=utils, swe_mod=swe,
+        )
         vimsottari_rows, maha_rows = dasa_ext_mod.lunar_periods(
-            moon, system="vimsottari", advance_years=advance_years, origin_jd=jd,
-            timezone=float(place.timezone), utils_mod=utils, swe_mod=swe,
+            moon, system="vimsottari", jhora_year_definition=year_id, **clock,
         )
-        ashtottari_rows = _format_dasa_rows(
-            ashtottari.get_ashtottari_dhasa_bhukthi(
-                jd,
-                place,
-                dhasa_level_index=const.MAHA_DHASA_DEPTH.ANTARA,
-                dhasa_duration_type=year_type,
-            )
-        )
+        ashtottari_rows, _ = dasa_ext_mod.lunar_periods(moon, system="ashtottari", **clock)
         # ---- Real implementations for Shadbala, Vimsopaka, and extra Dasa ----
         # Shadbala lives in PyJHora's strength module in the supported version.
         use_parasara_aspects = bool(
@@ -815,6 +775,10 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
         )
         calculation_config = {
             "jhora_profile": birth_data.get("jhora_profile", "ini"),
+            "jhora_year_definition": year_id,
+            "special_lagna_sun": "sunrise" if sunrise_lagnas else "birth",
+            "arudha_mode": "sign" if sign_arudhas else "longitude",
+            "chara_karaka_mode": "eight" if eight_karakas else "mixed",
             "effective_year_definition": year_type.value,
             "ayanamsa_degrees": ayanamsa_at_birth,
             "node_mode": "true" if true_nodes else "mean",
@@ -822,9 +786,7 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             "house_type": house_type_name,
             "house_cusps_in_middle": house_cusps_in_middle,
             "aspect_eval_as_per_parasara": use_parasara_aspects,
-            "year_definition": getattr(cfg, "strings", {}).get(
-                "YearDefinition", year_type.value
-            ),
+            "year_definition": strings.get("YearDefinition", options.get("YearDefinition", year_id)),
             "year_length": getattr(cfg, "strings", {}).get("YearLength"),
         }
         shadbala_raw = bala_mod.apply_jhora_shadbala_corrections(
@@ -927,7 +889,7 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
                 aux_marker_result = aux_markers_mod.compute_aux_markers(
                     jd, place, planet_longitudes, **arudha_options,
                 )
-                if traditional:
+                if sign_arudhas:
                     signs = aux_markers_mod.arudha_signs(planet_longitudes, **arudha_options)
                     arudha_signs = {key: sign_abbr[sign] for key, sign in signs.items()}
                     # 传统盘只给落座，不把度数法的黄经混入这套标记。
@@ -962,7 +924,9 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
         return {
             "planet_longitudes": planet_longitudes,
             "body_details": body_details,
-            "chara_karakas": chara_karakas(planet_longitudes, eight_planets=traditional),
+            "chara_karakas": chara_karakas(
+                planet_longitudes, eight_planets=eight_karakas, shadbala=shadbala_raw[6],
+            ),
             "nadyamsa": nadi,
             "vimsottari_maha": maha_rows,
             "solar_events": {
@@ -986,7 +950,7 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
             "bhava_bala": bhava_bala_result,
             "extended_dasa": extended_dasa_result,
             "aux_markers": aux_marker_result,
-            **({"arudha_signs": arudha_signs} if traditional else {}),
+            **({"arudha_signs": arudha_signs} if sign_arudhas else {}),
             "ephemeris": ephemeris_metadata,
             "calculation_config": calculation_config,
             "lagna": asc_longitude,
@@ -1000,7 +964,7 @@ def _call_pyjhora(birth_data: Dict[str, Any], cfg: Any | None = None) -> Dict[st
         raise RuntimeError(f"Failed to calculate chart with jhora: {exc}") from exc
     finally:
         if ephemeris_state is not None:
-            if traditional:
+            if sidereal_solar:
                 swe.set_ephe_path(ephemeris_metadata["path"])
             ephemeris_mod.restore_ephemeris_state(swe, ephemeris_state)
 
@@ -1030,7 +994,7 @@ def generate_chart(birth_data: Dict[str, Any], config_path: Path | str | None = 
         Mapping containing ``date``, ``time``, ``timezone``, ``lat`` and ``lon``.
         Set ``jhora_profile="traditional"`` for the JHora 8 traditional charts,
         sunrise-based special lagnas, eight karakas and sidereal solar years.
-        The default ``"ini"`` preserves the original configuration profile.
+        The default ``"ini"`` reads the JHora 8 calculation preferences.
         An optional ``altitude`` may also be supplied. The function makes a shallow
         copy to avoid mutating the caller's dictionary.
     config_path:

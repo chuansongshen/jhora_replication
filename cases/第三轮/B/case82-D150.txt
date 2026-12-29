@@ -1,0 +1,59 @@
+Body                   Division Index In whose amsa in D-150
+
+Lagna                  145      6     Sudhakarasama
+Sun                    97       22    Dhruva
+Moon                   2        2     Vaishnavi
+Mars                   15       90    Somavalli
+Mercury (R)            37       112   Swadhaa
+Jupiter (R)            99       52    Vishaakhya (Visha)
+Venus                  14       137   Smaraa
+Saturn                 69       144   Sangaraa
+Rahu                   110      41    Bheema
+Ketu                   110      41    Bheema
+Bhava Lagna            143      68    Nirmalaa
+Hora Lagna             40       40    Anilaa
+Ghati Lagna            33       118   Madhuraa
+Vighati Lagna          145      70    Sudhaa
+Pranapada Lagna        145      145   Satayajnaa
+Sree Lagna             75       150   Parameswari
+Indu Lagna             2        149   Naagapankaja
+Bhrigu Bindu           132      132   Kalaa
+Kunda                  121      46    Amritapraasini
+Dhooma                 13       138   Basita
+Vyatipata              138      13    Ghora
+Parivesha              138      13    Ghora
+Indra Chapa            13       138   Basita
+Upaketu                97       54    Nirmada
+Kaala                  120      45    Surasundari
+Mrityu                 142      9     Maayaa
+Artha Prahara          135      60    Durbhaga
+Yama Ghantaka          66       66    Naalaa
+Maandi                 78       73    Kaalikaa
+Gulika                 36       115   Yakshi
+Prana Sphuta           7        82    Sivadaa
+Deha Sphuta            59       92    Mangala
+Mrityu Sphuta          50       125   Dhanadaa
+Sookshma TriSphuta     115      40    Anilaa
+Tithi Sphuta           58       58    Priyavivardhini
+Yoga Sphuta (Sun-Moon) 99       24    Mudgala
+Rahu Tithi Sphuta      13       88    Sootana (Nootana)
+Kshetra Sphuta         115      115   Yakshi
+Beeja Sphuta           57       132   Kalaa
+TriSphuta              33       33    Karikara
+ChatusSphuta           131      56    Nimnaa
+PanchaSphuta           89       62    Vichitra
+Yoga Sphuta            116      41    Bheema
+Avayoga Sphuta         1        76    Mahaamaayaa
+Varnada Lagna          145      6     Sudhakarasama
+V2                     145      145   Satayajnaa
+V3                     145      145   Satayajnaa
+V4                     145      6     Sudhakarasama
+V5                     145      70    Sudhaa
+V6                     145      70    Sudhaa
+V7                     145      70    Sudhaa
+V8                     145      6     Sudhakarasama
+V9                     145      145   Satayajnaa
+V10                    145      145   Satayajnaa
+V11                    145      6     Sudhakarasama
+V12                    145      70    Sudhaa
+

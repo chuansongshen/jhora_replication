@@ -39,25 +39,24 @@ VARGA_FACTORS = (
     150,
 )
 
-# JHora 数字偏好与 PyJHora 标准方法的对应关系。当前配置和三份采用
-# Traditional 变体的参考导出共同覆盖了这里列出的取值。
+# case25 在 JHora 8 两组设置下分别导出 INI 和分盘标题，按标题映射至 PyJHora。
 _PREFERENCE_METHODS: Mapping[int, tuple[str, Mapping[int, int]]] = {
     2: ("HoraPreference", {6: 1}),              # Uma-Shambhu
-    3: ("D3Preference", {0: 5, 1: 1}),         # US / Traditional
+    3: ("D3Preference", {4: 5, 0: 1}),         # US / Traditional
     4: ("D4Preference", {0: 1}),
     5: ("D5Preference", {0: 1}),
-    7: ("D7Preference", {0: 2, 1: 1}),         # 7-1 / Traditional
+    7: ("D7Preference", {1: 2, 0: 1}),         # 7-1 / Traditional
     8: ("D8Preference", {0: 1}),
     9: ("D9Preference", {0: 1}),
-    10: ("D10Preference", {0: 3, 1: 1}),       # 5-8 / Traditional
+    10: ("D10Preference", {4: 3, 0: 1}),       # 5-8 / Traditional
     11: ("D11Preference", {0: 1}),
     12: ("D12Preference", {0: 1}),
-    16: ("D16Preference", {0: 2, 1: 1}),       # Reverse / Traditional
+    16: ("D16Preference", {1: 2, 0: 1}),       # Reverse / Traditional
     20: ("D20Preference", {0: 1}),
-    24: ("D24Preference", {1: 2, 0: 1}),       # Reverse / Traditional
+    24: ("D24Preference", {0: 2, 1: 1}),       # Reverse / Traditional
     27: ("D27Preference", {0: 1}),
     30: ("D30Preference", {0: 1}),
-    60: ("D60Preference", {0: 3, 1: 1}),       # reverse-from-Aries / Traditional
+    60: ("D60Preference", {2: 3, 0: 1}),       # reverse-from-Aries / Traditional
     108: ("D108Preference", {1: 1}),
 }
 
@@ -79,20 +78,53 @@ def varnada_sign(asc: int, hora: int, offset: int) -> int:
     return (count - 1 if lagna % 2 == 0 else -count) % 12
 
 
-def nadyamsa(longitudes: Mapping[str, float]) -> dict[str, dict[str, int]]:
-    """D150 专表的 Division 和 Index，独立于通用等分盘的星座。"""
+# JHora 8 非等分表按 Index 1～150 列名。首批 144 项及第二轮定向补齐的 6 项。
+_NADI_NAMES = (
+    "Vasudha", "Vaishnavi", "Braahmi", "Kaalakoota", "Sankari", "Sudhakarasama", "Saumya",
+    "Suraa", "Maayaa", "Manohara", "Maadhavi", "Manjuswana", "Ghora", "Kumbhini", "Kutila",
+    "Prabhaa", "Paraa", "Payaswini", "Maalaa", "Jagati", "Jarjhari", "Dhruva", "Musala",
+    "Mudgala", "Paasaa", "Chambaka", "Daamini", "Mahi", "Kalusha", "Kamala", "Kaantaa",
+    "Kaalaa", "Karikara", "Kshamaa", "Durdharaa", "Durbhagaa", "Viswa", "Visirna", "Vihwala",
+    "Anilaa", "Bheema", "Sukhaprada", "Snigdha", "Sodara", "Surasundari", "Amritapraasini",
+    "Kaalaa/Karaalaa", "Kaamadrikkara Veerini", "Gahwaraa", "Kundini", "Kaanthaa",
+    "Vishaakhya (Visha)", "Vishanaasini", "Nirmada", "Seetala", "Nimnaa", "Preeta",
+    "Priyavivardhini", "Manaadha (Maanaghna)", "Durbhaga", "Chitra", "Vichitra",
+    "Chiranjeevini", "Bhoopa", "Gadaaharaa", "Naalaa", "Gaalavee", "Nirmalaa", "Nadee",
+    "Sudhaa", "Mritamsuga", "Kaali", "Kaalikaa", "Kalushaankuraa", "Trailokya Mohanakari",
+    "Mahaamaayaa", "Suseetalaa", "Sukhadaa", "Suprabhaa", "Sobhaa", "Sobhana", "Sivadaa",
+    "Sivaa", "Balaa", "Jwaalaa", "Gadaa", "Gaadaa", "Sootana (Nootana)", "Sumanoharaa",
+    "Somavalli", "Somalataa", "Mangala", "Mudrikaa", "Sudhaa", "Melaa", "Apavargaa",
+    "Pasyathaa", "Navaneetaa", "Nisaachari", "Nivriti", "Nirgatha", "Saaraa", "Saamagaa",
+    "Saamadaa", "Samaa", "Viswambharaa", "Kumaari", "Kokilaa", "Kunjarakriti", "Indra",
+    "Swaahaa", "Swadhaa", "Vahni", "Peetha", "Yakshi", "Achalaprabhaa", "Saarini", "Madhuraa",
+    "Maitri", "Harini", "Haarini", "Marutaa", "Dhananjaya", "Dhanakari", "Dhanadaa",
+    "Kachchapaa", "Ambujaa", "Isaani", "Soolini", "Roudri", "Sivaasivakari", "Kalaa", "Kunda",
+    "Mukunda", "Bharata", "Kadali", "Smaraa", "Basita", "Kodala", "Kokilamsa", "Kaamini",
+    "Kalasodbhava", "Viraprasoo", "Sangaraa", "Satayajnaa", "Sataavari", "Sragvi", "Paatalini",
+    "Naagapankaja", "Parameswari",
+)
+
+
+def nadyamsa(
+    longitudes: Mapping[str, float], *, recommended: bool = False,
+) -> dict[str, dict[str, int | str]]:
+    """D150 专表的 Division、Index 和名称，独立于通用等分盘的星座。"""
     divisions = {k: bisect_right(_NADI_STARTS, v % 30) for k, v in longitudes.items()}
-    for offset in range(12):
-        key = "Varnada Lagna" if offset == 0 else f"V{offset + 1}"
-        if key in divisions:
-            divisions[key] = 1 + varnada_sign(
-                divisions["Lagna"] - 1, divisions["Hora Lagna"] - 1, offset,
-            )
+    if recommended:
+        # 作者推荐设置按本命黄经分段，末段 [29°30′, 30°) 在原版附表回到 1。
+        divisions = {k: 1 if part == 150 else part for k, part in divisions.items()}
+    else:
+        for offset in range(12):
+            key = "Varnada Lagna" if offset == 0 else f"V{offset + 1}"
+            if key in divisions:
+                divisions[key] = 1 + varnada_sign(
+                    divisions["Lagna"] - 1, divisions["Hora Lagna"] - 1, offset,
+                )
     result = {}
     for key, division in divisions.items():
         modality = int(longitudes[key] // 30) % 3
         index = (division, 151 - division, (division + 74) % 150 + 1)[modality]
-        result[key] = {"division": division, "index": index}
+        result[key] = {"division": division, "index": index, "name": _NADI_NAMES[index - 1]}
     return result
 
 
@@ -104,7 +136,7 @@ def _method_for_factor(factor: int, cfg: Any) -> int:
     numeric = getattr(cfg, "numeric", {})
     if key not in numeric:
         raise ValueError(f"配置缺少分盘偏好 {key}")
-    value = int(numeric[key])
+    value = numeric[key]
     if value not in methods:
         raise ValueError(f"暂不支持 {key}={value} 的 JHora 分盘变体")
     return int(methods[value])
