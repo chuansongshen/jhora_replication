@@ -8,11 +8,3 @@ __pycache__/
 # Swiss Ephemeris 二进制与 C 源码由安装脚本在本地获取，避免混入仓库和许可证边界。
 ephe/
 tmp/
-rust/
-rust/target/
-rust/vendor/
-rust/data/
-rust/python/**/*.so
-rust/python/**/*.dylib
-rust/python/**/*.pyd
-
